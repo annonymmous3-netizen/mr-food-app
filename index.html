@@ -620,18 +620,24 @@ if(isTableOrder){
 
 async function loadDataAutomatically() {
   // Customer browsing remains available regardless of the owner's subscription.
-  try {
-    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
-    if (error) throw error;
-    if (data && data.data) {
-      cafeMenu = data.data.menu || [];
-      const rawDeals = data.data.deals || [];
+  // Always read the shared POS cloud store; menu and deals never come from hard-coded defaults.
+  let loaded = false;
+  for (let attempt = 0; attempt < 3 && !loaded; attempt++) {
+    try {
+      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
+      if (error) throw error;
+      let cloud = data?.data || {};
+      if (typeof cloud === 'string') { try { cloud = JSON.parse(cloud); } catch (_) { cloud = {}; } }
+      cafeMenu = Array.isArray(cloud.menu) ? cloud.menu : [];
+      const rawDeals = Array.isArray(cloud.deals) ? cloud.deals : [];
       const todayStr = new Date().toISOString().slice(0, 10);
       cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
-      contactPhone = data.data.contactPhone || '03000878384';
+      contactPhone = cloud.contactPhone || '03000878384';
+      loaded = true;
+    } catch (e) {
+      if (attempt < 2) await new Promise(r => setTimeout(r, 700));
+      else console.warn('Customer cloud data load failed:', e);
     }
-  } catch (e) {
-    console.log('Loading cloud defaults...');
   }
   renderAllViews();
 }
@@ -1044,7 +1050,7 @@ window.addEventListener('load', async () => {
   renderTableMode();
   await loadDataAutomatically();
   subscribeCustomerRealtime();
-  customerFallbackTimer = setInterval(loadDataAutomatically, 30000);
+  customerFallbackTimer = setInterval(loadDataAutomatically, 5000);
   setInterval(checkCustomerLicense, 60000);
 });
 
