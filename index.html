@@ -156,6 +156,27 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-
 
 
 
+
+/* Live current-deal ticker directly below the main red header */
+.deal-ticker{
+  width:100%; box-sizing:border-box; background:#fff7f7;
+  border-top:1px solid #f4b6bc; border-bottom:1px solid var(--watermelon);
+  overflow:hidden; white-space:nowrap; height:38px;
+  display:flex; align-items:center; position:relative; z-index:95;
+}
+.deal-ticker-track{
+  display:inline-block; padding-left:100%;
+  animation:mrDealTicker 34s linear infinite;
+  color:var(--watermelon-dark); font-weight:700; font-size:13px;
+  line-height:38px; will-change:transform;
+}
+.deal-ticker:hover .deal-ticker-track{animation-play-state:paused;}
+.deal-ticker-empty{width:100%; text-align:center; color:#777; font-size:12px; font-weight:600;}
+@keyframes mrDealTicker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){
+  .deal-ticker-track{animation:none; padding-left:0; margin:0 auto;}
+}
+
 .container { max-width: 600px; margin: 15px auto; padding: 0 15px; box-sizing: border-box; }
 
 .page-view { display: none; }
@@ -252,6 +273,11 @@ input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0
 
 </div>
 
+</div>
+
+<!-- Live current deals ticker: follows POS deal settings in realtime -->
+<div id="liveDealTicker" class="deal-ticker" aria-live="polite">
+  <div id="liveDealTickerContent" class="deal-ticker-empty">Loading current deals & offers...</div>
 </div>
 
 <div id="tableOrderBadge" style="display:none; background:#FFF3CD; color:#7A5B00; border:1px solid #F0D98A; margin:10px 15px 0; padding:9px 12px; border-radius:10px; text-align:center; font-weight:700; font-size:14px;">🍽️ Table Order</div>
@@ -422,6 +448,8 @@ const SUPABASE_URL = 'https://mavjzmuathawcvuxaguo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXZqem11YXRoYXdjdXhhZ3VvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjU4NDAsImV4cCI6MjEwOTMwMTg0MH0.M4qy0QgGgv04mP4SW-NwRNwdY5BrGV04hUDpUmg6ujQ';
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let customerRealtimeChannel = null;
+let customerFallbackTimer = null;
 
 // Central licensing service: only order submission is gated. Customer browsing is never blocked.
 const LICENSE_SUPABASE_URL = 'https://ixmiwgolmklrqenwflub.supabase.co';
@@ -563,6 +591,21 @@ if (isTableOrder) {
 }
 }
 
+function subscribeCustomerRealtime() {
+  if (!db || customerRealtimeChannel) return;
+  try {
+    customerRealtimeChannel = db.channel('mr-food-customer-live')
+      .on('postgres_changes', {event:'*', schema:'public', table:'cafe_store', filter:'id=eq.1'}, async () => {
+        await loadDataAutomatically();
+        const phone = document.getElementById('trackPhoneInput')?.value?.trim();
+        if (phone) renderMyOrdersHistory().catch(() => {});
+      })
+      .subscribe();
+  } catch (e) {
+    console.warn('Customer realtime subscription unavailable.', e);
+  }
+}
+
 function renderTableMode(){
 const banner=document.getElementById('tableBanner');
 const address=document.getElementById('custAddress');
@@ -593,7 +636,35 @@ async function loadDataAutomatically() {
   renderAllViews();
 }
 
+function renderLiveDealTicker() {
+  const box = document.getElementById('liveDealTickerContent');
+  if (!box) return;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const activeDeals = (Array.isArray(cafeDeals) ? cafeDeals : [])
+    .filter(d => !d.validUntil || d.validUntil >= todayStr);
+
+  if (!activeDeals.length) {
+    box.className = 'deal-ticker-empty';
+    box.textContent = 'No current deals or offers right now.';
+    return;
+  }
+
+  const text = activeDeals.map(d => {
+    const title = String(d.title || 'Special Offer').trim();
+    const desc = String(d.description || '').trim();
+    const price = Number.isFinite(Number(d.price))
+      ? `Rs: ${Number(d.price).toLocaleString()}`
+      : '';
+    return [title, desc, price].filter(Boolean).join(': ');
+  }).join('   •   ');
+
+  box.className = 'deal-ticker-track';
+  box.textContent = `🔥 ${text}   •   `;
+}
+
 function renderAllViews() {
+
+renderLiveDealTicker();
 
 const menuBox = document.getElementById('menuList');
 
@@ -972,7 +1043,8 @@ window.addEventListener('load', async () => {
   applyTableOrderMode();
   renderTableMode();
   await loadDataAutomatically();
-  setInterval(loadDataAutomatically, 7000);
+  subscribeCustomerRealtime();
+  customerFallbackTimer = setInterval(loadDataAutomatically, 30000);
   setInterval(checkCustomerLicense, 60000);
 });
 
