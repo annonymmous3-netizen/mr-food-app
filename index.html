@@ -239,6 +239,9 @@ input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0
 .subscription-status{font-weight:800;font-size:16px;margin:7px 0}.subscription-details{font-size:13px;line-height:1.8;color:#555}.table-banner{background:linear-gradient(135deg,var(--watermelon),var(--watermelon-dark));color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:15px;font-weight:800;box-shadow:0 4px 12px rgba(230,57,70,.2)}
 .activation-input{margin-top:8px}.btn-activate{background:#1f6feb;color:#fff;border:none;width:100%;padding:11px;border-radius:8px;font-weight:800;cursor:pointer;margin-top:8px}
 
+
+.payment-customer-card{background:#fff;border:1px solid #e0e0e0;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 12px rgba(0,0,0,.06)}.payment-customer-card h3{margin:0 0 8px;color:var(--watermelon-dark)}.payment-account{background:#fff7f8;border:1px dashed #e7a0aa;border-radius:10px;padding:10px;margin:8px 0;word-break:break-all}.payment-copy-btn{margin:4px 4px 4px 0;padding:7px 10px;border:0;border-radius:7px;background:var(--watermelon);color:#fff;font-weight:700;cursor:pointer}.payment-customer-card img{max-width:240px;max-height:240px;display:block;margin:10px auto;border-radius:10px;border:1px solid #ddd}.payment-empty{padding:15px;background:#fff7f8;border-radius:10px}
+
 </style>
 
 </head>
@@ -303,7 +306,7 @@ input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0
 
 <div class="nav-link" id="nav-dealsView" onclick="switchView('dealsView', this)">🏷️ Deals & Offers</div>
 
-<div class="nav-link" id="nav-ordersView" onclick="switchView('ordersView', this)">🔍 Track Order</div>
+<div class="nav-link" id="nav-ordersView" onclick="switchView('ordersView', this)">🔍 Track Order</div> <div class="nav-link" id="nav-paymentView" onclick="switchView('paymentView', this)">💳 Payment Options</div>
 <div class="nav-section-title" style="margin-top:10px;">QUERY & SUPPORT</div>
 
 <div class="nav-link" id="nav-contactView" onclick="switchView('contactView', this)">📞 Contact</div>
@@ -398,6 +401,7 @@ input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0
 </div>
 <!-- Contact View -->
 
+<div id="paymentView" class="page-view"><div class="section-title">Payment Options</div><div id="customerPaymentMethods"><div class="payment-empty">Loading payment options...</div></div></div>
 <div id="contactView" class="page-view">
 
 <div class="section-title">Contact Us</div>
@@ -450,6 +454,7 @@ const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let customerRealtimeChannel = null;
 let customerFallbackTimer = null;
+let customerPaymentMethods = [];
 
 // Central licensing service: only order submission is gated. Customer browsing is never blocked.
 const LICENSE_SUPABASE_URL = 'https://ixmiwgolmklrqenwflub.supabase.co';
@@ -633,6 +638,7 @@ async function loadDataAutomatically() {
       const todayStr = new Date().toISOString().slice(0, 10);
       cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
       contactPhone = cloud.contactPhone || '03000878384';
+      customerPaymentMethods = Array.isArray(cloud.paymentMethods) ? cloud.paymentMethods : [];
       loaded = true;
     } catch (e) {
       if (attempt < 2) await new Promise(r => setTimeout(r, 700));
@@ -668,9 +674,13 @@ function renderLiveDealTicker() {
   box.textContent = `🔥 ${text}   •   `;
 }
 
+function copyPaymentValue(value,label){ if(!value)return; navigator.clipboard?.writeText(String(value)).then(()=>alert(`${label} copied.`)).catch(()=>{prompt(`Copy ${label}:`,String(value));}); }
+function renderCustomerPaymentMethods(){const box=document.getElementById('customerPaymentMethods');if(!box)return;if(!customerPaymentMethods.length){box.innerHTML='<div class="payment-empty">Payment options are not configured yet. Please contact the cafe.</div>';return;}box.innerHTML=customerPaymentMethods.map(p=>`<div class="payment-customer-card"><h3>${escapeHtml(p.method||'Payment Method')}</h3>${p.accountNumber?`<div class="payment-account"><b>Account Number:</b><br>${escapeHtml(p.accountNumber)}<br><button class="payment-copy-btn" onclick="copyPaymentValue('${String(p.accountNumber).replace(/'/g,"\'")}','Account number')">Copy Account Number</button></div>`:''}${p.accountTitle?`<div class="payment-account"><b>Account Title:</b><br>${escapeHtml(p.accountTitle)}<br><button class="payment-copy-btn" onclick="copyPaymentValue('${String(p.accountTitle).replace(/'/g,"\'")}','Account title')">Copy Account Title</button></div>`:''}${p.qrImage?`<img src="${p.qrImage}" alt="${escapeHtml(p.method||'')} QR Code">`:''}</div>`).join('')}
+
 function renderAllViews() {
 
 renderLiveDealTicker();
+renderCustomerPaymentMethods();
 
 const menuBox = document.getElementById('menuList');
 
@@ -1050,7 +1060,8 @@ window.addEventListener('load', async () => {
   renderTableMode();
   await loadDataAutomatically();
   subscribeCustomerRealtime();
-  customerFallbackTimer = setInterval(loadDataAutomatically, 5000);
+  customerFallbackTimer = setInterval(loadDataAutomatically, 3000);
+window.addEventListener('visibilitychange',()=>{if(!document.hidden)loadDataAutomatically();});
   setInterval(checkCustomerLicense, 60000);
 });
 
