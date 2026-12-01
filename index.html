@@ -1,163 +1,84 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
 <title>MR FOOD CAFE NAVEED - Order Fast Food Online Bhiria Road</title>
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-
 <!-- PWA Manifest & Custom Logo Icons -->
-
 <link rel="manifest" href="manifest.json">
-
 <link rel="icon" type="image/jpeg" sizes="192x192" href="icon-192.png.jpg">
-
 <link rel="apple-touch-icon" href="icon-192.png.jpg">
-
 <meta name="theme-color" content="#E63946">
-
-
+<meta name="mr-food-sync-build" content="2026-12-02-sync-repair-v2">
 
 <!-- Supabase CDN JS Library -->
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-
-
 <script>
-
 if ('serviceWorker' in navigator) {
-
-window.addEventListener('load', function() {
-
-navigator.serviceWorker.register('/sw.js');
-
-});
-
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
 }
-
 </script>
 
-
-
 <!-- Google Search Console Verification -->
-
 <meta name="google-site-verification" content="INVN2X4SAWOdcBRiE-AVK_jlTawIHwY_F7QM5Y75raw" />
 
-
-
 <!-- SEO & Search Engine Optimization Tags -->
-
 <meta name="description" content="Order fresh fast food online from MR FOOD CAFE NAVEED in Bhiria Road, Sindh. Delicious Zinger Burgers, Fries, Deals & Fast Home Delivery.">
-
 <meta name="keywords" content="MR FOOD CAFE NAVEED, MR FOOD CAFE, Bhiria Road food delivery, fast food Bhiria Road, order online Bhiria Road, Zinger burger Bhiria Road">
-
 <meta name="author" content="MR FOOD CAFE NAVEED">
-
 <meta name="robots" content="index, follow">
 
-
 <!-- Social Media & Open Graph Tags -->
-
 <meta property="og:title" content="MR FOOD CAFE NAVEED - Order Online in Bhiria Road">
-
 <meta property="og:description" content="We make fast food in premier taste. Fresh, fast home delivery in Bhiria Road Sindh, Pakistan.">
-
 <meta property="og:type" content="website">
 
-
-
 <!-- Apple Mobile Web App Settings -->
-
 <meta name="apple-mobile-web-app-capable" content="yes">
-
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
 <meta name="apple-mobile-web-app-title" content="Mr F">
 
-
-
 <style>
-
 :root {
-
---watermelon: #E63946;
-
---watermelon-dark: #C52233;
-
---watermelon-light: #FFECEE;
-
---bg-snow: #FFFAFA; /* Snow White Background */
-
---card-bg: #FFFFFF;
-
---text-dark: #1D1D1D;
-
---text-muted: #555555;
-
---black: #000000;
-
---white: #FFFFFF;
-
---border-color: #E0E0E0;
-
---success: #2ECC71;
-
+  --watermelon: #E63946;
+  --watermelon-dark: #C52233;
+  --watermelon-light: #FFECEE;
+  --bg-snow: #FFFAFA;
+  --card-bg: #FFFFFF;
+  --text-dark: #1D1D1D;
+  --text-muted: #555555;
+  --black: #000000;
+  --white: #FFFFFF;
+  --border-color: #E0E0E0;
+  --success: #2ECC71;
 }
-
 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-snow); margin: 0; padding: 0; color: var(--text-dark); min-height: 100vh; }
 
-
 .header { background: linear-gradient(135deg, var(--watermelon), var(--watermelon-dark)); color: var(--white); padding: 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 15px rgba(230, 57, 70, 0.3); border-bottom-left-radius: 25px; border-bottom-right-radius: 25px; border-bottom: 2px solid var(--black); }
-
 .header-top { display: flex; align-items: center; justify-content: space-between; }
-
 .header-left { display: flex; align-items: center; gap: 12px; }
-
-
 .hamburger { font-size: 24px; cursor: pointer; background: none; border: none; color: var(--white); outline: none; transition: transform 0.1s; }
-
 .hamburger:active { transform: scale(0.85); }
-
 .brand-title { font-size: 18px; font-weight: bold; letter-spacing: 0.5px; }
 
-
-
 .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; z-index: 998; }
-
 .sidebar-drawer { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: var(--white); z-index: 999; transition: left 0.3s ease; display: flex; flex-direction: column; box-shadow: 4px 0 20px rgba(0,0,0,0.3); }
-
 .sidebar-drawer.open { left: 0; }
-
 .sidebar-header { background: linear-gradient(135deg, var(--watermelon), var(--watermelon-dark)); color: var(--white); padding: 25px 20px; position: relative; }
-
 .sidebar-header h2 { margin: 0; font-size: 18px; }
-
 .sidebar-header p { margin: 4px 0 0 0; font-size: 12px; opacity: 0.9; }
-
 .close-btn { position: absolute; top: 15px; right: 15px; background: none; border: none; color: white; font-size: 20px; cursor: pointer; }
 
-
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 0; background: var(--white); }
-
 .nav-section-title { font-size: 11px; font-weight: bold; color: var(--watermelon); text-transform: uppercase; padding: 12px 20px 4px 20px; letter-spacing: 1px; }
-
-
 .nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 20px; font-size: 14px; font-weight: 600; color: var(--text-dark); text-decoration: none; border-left: 4px solid transparent; cursor: pointer; transition: all 0.15s ease; user-select: none; }
-
 .nav-link:hover, .nav-link.active { background-color: var(--watermelon-light); color: var(--watermelon-dark); border-left-color: var(--watermelon); }
-
 .nav-link:active { transform: translateX(5px) scale(0.97); background-color: var(--watermelon); color: white; }
 
-
-
-
-/* Live current-deal ticker directly below the main red header */
 .deal-ticker{
   width:100%; box-sizing:border-box; background:#fff7f7;
   border-top:1px solid #f4b6bc; border-bottom:1px solid var(--watermelon);
@@ -178,104 +99,54 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-
 }
 
 .container { max-width: 600px; margin: 15px auto; padding: 0 15px; box-sizing: border-box; }
-
 .page-view { display: none; }
-
 .page-view.active { display: block; }
-
 .section-title { font-size: 18px; font-weight: bold; color: var(--watermelon-dark); margin-bottom: 15px; border-bottom: 2px solid var(--watermelon); padding-bottom: 6px; }
 
-
-
 .menu-card { background: var(--card-bg); border-radius: 12px; padding: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border-color); box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
-
 .item-img { width: 75px; height: 75px; object-fit: cover; border-radius: 50%; background: var(--watermelon-light); border: 2px solid var(--watermelon); flex-shrink: 0; }
-
 .menu-card-info { flex: 1; }
-
 .menu-card-info h3 { margin: 0 0 3px 0; font-size: 16px; color: var(--text-dark); }
-
 .price-tag { font-weight: bold; color: var(--watermelon); font-size: 15px; margin-top: 4px; }
 
-
 .btn-add { background: var(--watermelon); color: var(--white); border: none; padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; transition: all 0.1s ease; box-shadow: 0 2px 6px rgba(230,57,70,0.3); user-select: none; }
-
 .btn-add:hover { background: var(--watermelon-dark); }
-
 .btn-add:active { transform: scale(0.92); }
 
-
-
 .cart-box { background: var(--card-bg); padding: 18px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-
 .cart-item-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 6px; }
-
 label { font-size: 12px; font-weight: bold; margin-top: 10px; display: block; color: var(--text-dark); }
-
 label .required-star { color: var(--watermelon); }
-
 input, textarea { width: 100%; padding: 10px; margin-top: 4px; box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc; font-size: 13px; outline: none; background: #fff; color: #000; }
-
 input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.15); }
 
-
 .btn-submit { background: var(--success); color: var(--white); border: none; width: 100%; padding: 12px; font-weight: bold; font-size: 15px; border-radius: 8px; cursor: pointer; margin-top: 15px; box-shadow: 0 3px 10px rgba(46,204,113,0.3); transition: all 0.1s ease; user-select: none; }
-
 .btn-submit:hover { background: #27ae60; }
-
 .btn-submit:active { transform: translateY(2px) scale(0.98); }
 
-
-
 .info-panel { background: var(--card-bg); border: 1px solid var(--border-color); padding: 15px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); color: var(--text-dark); }
-
 .footer-text { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 25px; line-height: 1.6; }
 
-
-.license-banner{display:none;margin:10px 15px;padding:12px;border-radius:10px;background:#fff3cd;color:#6b5200;border:1px solid #e4c766;font-size:13px;line-height:1.5}.license-banner.expired{background:#fde7e5;color:#8b2118;border-color:#e5aaa4}.license-card{display:none;margin:12px 15px;padding:16px;border-radius:12px;background:#fff;border:2px solid #12345b;box-shadow:0 8px 24px rgba(0,0,0,.08)}.license-card input{width:100%;padding:11px;border:1px solid #ccd5df;border-radius:8px;margin:8px 0}.license-btn{background:#12345b;color:#fff;border:0;padding:11px 14px;border-radius:8px;font-weight:700;width:100%}
-
-/* Subscription & Table Order additions */
-.subscription-card{background:linear-gradient(135deg,#fff,#f7fbff);border:1px solid #d7e7f2;border-radius:14px;padding:16px;margin-bottom:15px;box-shadow:0 5px 18px rgba(0,0,0,.06)}
-.subscription-status{font-weight:800;font-size:16px;margin:7px 0}.subscription-details{font-size:13px;line-height:1.8;color:#555}.table-banner{background:linear-gradient(135deg,var(--watermelon),var(--watermelon-dark));color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:15px;font-weight:800;box-shadow:0 4px 12px rgba(230,57,70,.2)}
-.activation-input{margin-top:8px}.btn-activate{background:#1f6feb;color:#fff;border:none;width:100%;padding:11px;border-radius:8px;font-weight:800;cursor:pointer;margin-top:8px}
-
+.license-banner{display:none;margin:10px 15px;padding:12px;border-radius:10px;background:#fff3cd;color:#6b5200;border:1px solid #e4c766;font-size:13px;line-height:1.5}.license-banner.expired{background:#fde7e5;color:#8b2118;border-color:#e5aaa4}
+.table-banner{background:linear-gradient(135deg,var(--watermelon),var(--watermelon-dark));color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:15px;font-weight:800;box-shadow:0 4px 12px rgba(230,57,70,.2)}
 </style>
-
 </head>
-
 <body>
 
-
-
-<!-- PWA Install Prompt Banner -->
-
 <div id="pwaBanner" style="display:none; background:var(--watermelon); color:white; padding:10px; text-align:center; font-size:12px; font-weight:bold; cursor:pointer;" onclick="installPWA()">
-
-📲 Install "Mr F" App to Home Screen
-
+  📲 Install "Mr F" App to Home Screen
 </div>
-
-
 
 <div class="header">
-
-<div class="header-top">
-
-<div class="header-left">
-
-<button class="hamburger" onclick="toggleSidebar()">☰</button>
-
-<div class="brand-title">MR FOOD CAFE NAVEED</div>
-
+  <div class="header-top">
+    <div class="header-left">
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+      <div class="brand-title">MR FOOD CAFE NAVEED</div>
+    </div>
+    <div style="font-size: 11px; background: rgba(0,0,0,0.25); color: white; padding: 4px 10px; border-radius: 15px; font-weight: 600; border: 1px solid rgba(255,255,255,0.3);">Premier Taste</div>
+  </div>
 </div>
 
-<div style="font-size: 11px; background: rgba(0,0,0,0.25); color: white; padding: 4px 10px; border-radius: 15px; font-weight: 600; border: 1px solid rgba(255,255,255,0.3);">Premier Taste</div>
-
-</div>
-
-</div>
-
-<!-- Live current deals ticker: follows POS deal settings in realtime -->
 <div id="liveDealTicker" class="deal-ticker" aria-live="polite">
   <div id="liveDealTickerContent" class="deal-ticker-empty">Loading current deals & offers...</div>
 </div>
@@ -284,172 +155,100 @@ input:focus, textarea:focus { border-color: var(--watermelon); box-shadow: 0 0 0
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
 <div class="sidebar-drawer" id="sidebarDrawer">
-
-<div class="sidebar-header">
-
-<button class="close-btn" onclick="toggleSidebar()">✕</button>
-
-<h2>MR FOOD CAFE NAVEED</h2>
-
-<p>We make fast food in premier taste</p>
-
+  <div class="sidebar-header">
+    <button class="close-btn" onclick="toggleSidebar()">✕</button>
+    <h2>MR FOOD CAFE NAVEED</h2>
+    <p>We make fast food in premier taste</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-title">MAIN MENU</div>
+    <div class="nav-link active" id="nav-menuView" onclick="switchView('menuView', this)">📋 Menu</div>
+    <div class="nav-link" id="nav-dealsView" onclick="switchView('dealsView', this)">🏷️ Deals & Offers</div>
+    <div class="nav-link" id="nav-ordersView" onclick="switchView('ordersView', this)">🔍 Track Order</div>
+    <div class="nav-section-title" style="margin-top:10px;">QUERY & SUPPORT</div>
+    <div class="nav-link" id="nav-contactView" onclick="switchView('contactView', this)">📞 Contact</div>
+    <div class="nav-link" id="nav-aboutView" onclick="switchView('aboutView', this)">ℹ️ About Us</div>
+  </div>
 </div>
-
-<div class="sidebar-nav">
-
-<div class="nav-section-title">MAIN MENU</div>
-
-<div class="nav-link active" id="nav-menuView" onclick="switchView('menuView', this)">📋 Menu</div>
-
-<div class="nav-link" id="nav-dealsView" onclick="switchView('dealsView', this)">🏷️ Deals & Offers</div>
-
-<div class="nav-link" id="nav-ordersView" onclick="switchView('ordersView', this)">🔍 Track Order</div>
-<div class="nav-section-title" style="margin-top:10px;">QUERY & SUPPORT</div>
-
-<div class="nav-link" id="nav-contactView" onclick="switchView('contactView', this)">📞 Contact</div>
-
-<div class="nav-link" id="nav-aboutView" onclick="switchView('aboutView', this)">ℹ️ About Us</div>
-</div>
-
-</div>
-
-
 
 <div class="container">
-<div id="tableBanner" class="table-banner" style="display:none"></div>
-<div id="customerOrderNotice" class="license-banner" style="display:none;position:sticky;top:0;z-index:90;text-align:center;font-weight:700;"></div>
+  <div id="tableBanner" class="table-banner" style="display:none"></div>
+  <div id="customerOrderNotice" class="license-banner" style="display:none;position:sticky;top:0;z-index:90;text-align:center;font-weight:700;"></div>
 
-<!-- Menu View -->
+  <!-- Menu View -->
+  <div id="menuView" class="page-view active">
+    <div class="section-title">Full Ordering Menu</div>
+    <div id="menuList">Loading menu from cafe cloud...</div>
 
-<div id="menuView" class="page-view active">
+    <div class="cart-box">
+      <div class="section-title" style="font-size:15px; border-bottom:1px dashed var(--watermelon); color:var(--watermelon-dark);">Order Summary</div>
+      <div id="cartItems" style="font-size:13px; color:#555; margin:10px 0;">No items added.</div>
+      <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:15px; margin-bottom:10px; color:var(--watermelon-dark);">
+        <span>Total Amount:</span>
+        <span>Rs. <span id="cartTotal">0</span></span>
+      </div>
 
-<div class="section-title">Full Ordering Menu</div>
+      <div id="customerPaymentBox" class="info-panel" style="margin-top:12px;border-left:4px solid var(--watermelon);">
+        <div style="font-weight:800;color:var(--watermelon-dark);margin-bottom:6px;">💳 Payment Options</div>
+        <div style="font-size:12px;color:#666;margin-bottom:8px;">Choose how you would like to pay. The cafe's saved payment details are shown below.</div>
+        <div id="customerPaymentOptions">Loading payment options...</div>
+      </div>
 
-<div id="menuList">Loading menu from cafe cloud...</div>
+      <label>Your Full Name <span class="required-star">*</span>:</label>
+      <input type="text" id="custName" placeholder="e.g. Ali Ahmed">
 
+      <label>Mobile Phone Number <span class="required-star">*</span>:</label>
+      <input type="text" id="custPhone" placeholder="e.g. 03001234567">
 
+      <label for="custAddress">Delivery Address <span class="required-star">*</span>:</label>
+      <textarea id="custAddress" placeholder="House / Street details" rows="2"></textarea>
 
-<div class="cart-box">
+      <button id="submitOrderBtn" class="btn-submit" onclick="submitOnlineOrder()">Submit Order to Cafe POS 🛵</button>
+    </div>
+  </div>
 
-<div class="section-title" style="font-size:15px; border-bottom:1px dashed var(--watermelon); color:var(--watermelon-dark);">Order Summary</div>
+  <!-- Deals View -->
+  <div id="dealsView" class="page-view">
+    <div class="section-title">Special Deals & Offers</div>
+    <div id="dealsList">Loading active deals...</div>
+  </div>
 
-<div id="cartItems" style="font-size:13px; color:#555; margin:10px 0;">No items added.</div>
+  <!-- Track Order View -->
+  <div id="ordersView" class="page-view">
+    <div class="section-title">Track My Orders</div>
+    <div class="info-panel">
+      <label>Enter Mobile Number to Track Orders:</label>
+      <input type="text" id="trackPhoneInput" placeholder="e.g. 03001234567">
+      <button class="btn-submit" style="background:var(--watermelon); margin-top:10px;" onclick="renderMyOrdersHistory()">🔍 Track Order Status</button>
+    </div>
+    <div id="myOrdersHistory">Enter your phone number above to view current order status.</div>
+  </div>
 
-<div style="display:flex; justify-content:space-between; font-weight:bold; font-size:15px; margin-bottom:10px; color:var(--watermelon-dark);">
+  <!-- Contact View -->
+  <div id="contactView" class="page-view">
+    <div class="section-title">Contact Us</div>
+    <div class="info-panel">
+      <p><b>Contact / JazzCash:</b></p>
+      <p id="contactPhoneDisplay" style="font-size: 18px; color: var(--watermelon); font-weight: bold;">03000878384</p>
+    </div>
+  </div>
 
-<span>Total Amount:</span>
+  <!-- About View -->
+  <div id="aboutView" class="page-view">
+    <div class="section-title">About MR FOOD CAFE NAVEED</div>
+    <div class="info-panel">
+      <h3 style="margin:0; color:var(--watermelon);">MR FOOD CAFE NAVEED</h3>
+      <p style="font-weight:bold;">We make fast food in premier taste</p>
+    </div>
+  </div>
 
-<span>Rs. <span id="cartTotal">0</span></span>
-
+  <div class="footer-text">
+    <p style="font-weight:bold; color:var(--text-dark);">MR FOOD CAFE NAVEED — We deliver the taste</p>
+    <p>📍 Bhiria Road Sindh, Pakistan</p>
+  </div>
 </div>
-
-
-
-
-<div id="customerPaymentBox" class="info-panel" style="margin-top:12px;border-left:4px solid var(--watermelon);">
-  <div style="font-weight:800;color:var(--watermelon-dark);margin-bottom:6px;">💳 Payment Options</div>
-  <div style="font-size:12px;color:#666;margin-bottom:8px;">Choose how you would like to pay. The cafe's saved payment details are shown below.</div>
-  <div id="customerPaymentOptions">Loading payment options...</div>
-</div>
-
-<label>Your Full Name <span class="required-star">*</span>:</label>
-
-<input type="text" id="custName" placeholder="e.g. Ali Ahmed">
-
-<label>Mobile Phone Number <span class="required-star">*</span>:</label>
-
-<input type="text" id="custPhone" placeholder="e.g. 03001234567">
-
-<label for="custAddress">Delivery Address <span class="required-star">*</span>:</label>
-
-<textarea id="custAddress" placeholder="House / Street details" rows="2"></textarea>
-
-<button id="submitOrderBtn" class="btn-submit" onclick="submitOnlineOrder()">Submit Order to Cafe POS 🛵</button>
-
-</div>
-
-</div>
-
-
-
-<!-- Deals View -->
-
-<div id="dealsView" class="page-view">
-
-<div class="section-title">Special Deals & Offers</div>
-
-<div id="dealsList">Loading active deals...</div>
-
-</div>
-
-
-
-<!-- Track Order View -->
-
-<div id="ordersView" class="page-view">
-
-<div class="section-title">Track My Orders</div>
-
-<div class="info-panel">
-
-<label>Enter Mobile Number to Track Orders:</label>
-
-<input type="text" id="trackPhoneInput" placeholder="e.g. 03001234567">
-
-<button class="btn-submit" style="background:var(--watermelon); margin-top:10px;" onclick="renderMyOrdersHistory()">🔍 Track Order Status</button>
-
-</div>
-
-<div id="myOrdersHistory">Enter your phone number above to view current order status.</div>
-
-</div>
-<!-- Contact View -->
-
-<div id="contactView" class="page-view">
-
-<div class="section-title">Contact Us</div>
-
-<div class="info-panel">
-
-<p><b>Contact / JazzCash:</b></p>
-
-<p id="contactPhoneDisplay" style="font-size: 18px; color: var(--watermelon); font-weight: bold;">03000878384</p>
-
-</div>
-
-</div>
-
-
-
-<!-- About View -->
-
-<div id="aboutView" class="page-view">
-
-<div class="section-title">About MR FOOD CAFE NAVEED</div>
-
-<div class="info-panel">
-
-<h3 style="margin:0; color:var(--watermelon);">MR FOOD CAFE NAVEED</h3>
-
-<p style="font-weight:bold;">We make fast food in premier taste</p>
-
-</div>
-
-</div>
-<div class="footer-text">
-
-<p style="font-weight:bold; color:var(--text-dark);">MR FOOD CAFE NAVEED — We deliver the taste</p>
-
-<p>📍 Bhiria Road Sindh, Pakistan</p>
-
-</div>
-
-</div>
-
-
 
 <script>
-
 // ── SUPABASE CONFIGURATION ──
 const SUPABASE_URL = 'https://mavjzmuathawcvuxaguo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXZqem11YXRoYXdjdXhhZ3VvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjU4NDAsImV4cCI6MjEwOTMwMTg0MH0.M4qy0QgGgv04mP4SW-NwRNwdY5BrGV04hUDpUmg6ujQ';
@@ -467,6 +266,26 @@ let licenseState = {status:'UNKNOWN', active_until:null, days_left:0};
 let licenseCheckBusy = false;
 let orderSubmitInProgress = false;
 let orderSubmitCompleted = false;
+
+// FIXED: Explicitly declare payment method state variables so rendering never throws ReferenceError
+let cafeMenu = [];
+let cafeDeals = [];
+let cafePaymentMethods = [];
+let selectedCustomerPayment = 'Cash / Pay at Cafe';
+let contactPhone = '03000878384';
+let cart = [];
+let deferredPrompt;
+
+const tableParam = new URLSearchParams(window.location.search).get('table');
+const tableNumber = tableParam && /^([1-9]|1[0-2])$/.test(tableParam) ? parseInt(tableParam, 10) : null;
+const isTableOrder = Number.isInteger(tableNumber);
+const defaultFoodImg = 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=150';
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 async function checkCustomerLicense(){
   if(licenseCheckBusy) return licenseState;
@@ -503,99 +322,51 @@ async function verifyOrderingAvailability(){
   return false;
 }
 
-let cafeMenu = [];
-
-let cafeDeals = [];
-
-let contactPhone = '03000878384';
-
-let cart = [];
-
-let deferredPrompt;
-
-// QR Table Ordering Context
-const tableParam = new URLSearchParams(window.location.search).get('table');
-const tableNumber = tableParam && /^([1-9]|1[0-2])$/.test(tableParam) ? parseInt(tableParam, 10) : null;
-const isTableOrder = Number.isInteger(tableNumber);
-
-const defaultFoodImg = 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=150';
-
-
-
 window.addEventListener('beforeinstallprompt', (e) => {
-
-e.preventDefault();
-
-deferredPrompt = e;
-
-document.getElementById('pwaBanner').style.display = 'block';
-
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('pwaBanner').style.display = 'block';
 });
 
-
-
 function installPWA() {
-
-if (deferredPrompt) {
-
-deferredPrompt.prompt();
-
-deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
-
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  }
 }
-
-}
-
-
 
 function toggleSidebar() {
-
-const drawer = document.getElementById('sidebarDrawer');
-
-const overlay = document.getElementById('sidebarOverlay');
-
-drawer.classList.toggle('open');
-
-overlay.style.display = drawer.classList.contains('open') ? 'block' : 'none';
-
+  const drawer = document.getElementById('sidebarDrawer');
+  const overlay = document.getElementById('sidebarOverlay');
+  drawer.classList.toggle('open');
+  overlay.style.display = drawer.classList.contains('open') ? 'block' : 'none';
 }
-
-
 
 function switchView(viewId, element) {
-
-document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
-
-document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
-
-document.getElementById(viewId).classList.add('active');
-
-
-if (element) element.classList.add('active');
-
-if (document.getElementById('sidebarDrawer').classList.contains('open')) toggleSidebar();
-
+  document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  if (element) element.classList.add('active');
+  if (document.getElementById('sidebarDrawer').classList.contains('open')) toggleSidebar();
 }
-
-
 
 function applyTableOrderMode() {
-const badge = document.getElementById('tableOrderBadge');
-const addressLabel = document.querySelector('label[for="custAddress"]');
-const addressInput = document.getElementById('custAddress');
-if (!badge) return;
-if (isTableOrder) {
-  badge.style.display = 'block';
-  badge.innerText = `🍽️ Table ${tableNumber} — Order From Your Table`;
-  if (addressLabel) addressLabel.style.display = 'none';
-  if (addressInput) {
-    addressInput.style.display = 'none';
-    addressInput.removeAttribute('required');
-    addressInput.value = `Table ${tableNumber}`;
+  const badge = document.getElementById('tableOrderBadge');
+  const addressLabel = document.querySelector('label[for="custAddress"]');
+  const addressInput = document.getElementById('custAddress');
+  if (!badge) return;
+  if (isTableOrder) {
+    badge.style.display = 'block';
+    badge.innerText = `🍽️ Table ${tableNumber} — Order From Your Table`;
+    if (addressLabel) addressLabel.style.display = 'none';
+    if (addressInput) {
+      addressInput.style.display = 'none';
+      addressInput.removeAttribute('required');
+      addressInput.value = `Table ${tableNumber}`;
+    }
+  } else {
+    badge.style.display = 'none';
   }
-} else {
-  badge.style.display = 'none';
-}
 }
 
 function subscribeCustomerRealtime() {
@@ -610,42 +381,48 @@ function subscribeCustomerRealtime() {
       .subscribe((status, err) => {
         if (status !== 'SUBSCRIBED') console.warn('Customer realtime status:', status, err || '');
       });
-
   } catch (e) {
     console.warn('Customer realtime subscription unavailable.', e);
   }
 }
 
 function renderTableMode(){
-const banner=document.getElementById('tableBanner');
-const address=document.getElementById('custAddress');
-if(isTableOrder){
- if(banner){banner.style.display='block';banner.innerHTML=`🍽️ TABLE ${tableNumber} ORDER — Your order will be sent to the cafe POS as a Table ${tableNumber} order.`;}
- if(address){address.value=`Table ${tableNumber}`;address.readOnly=true;address.placeholder=`Table ${tableNumber}`;}
-}else{
- if(banner) banner.style.display='none';
- if(address){address.readOnly=false;if(address.value && /^Table \d+$/.test(address.value)) address.value='';address.placeholder='House / Street details';}
-}
+  const banner=document.getElementById('tableBanner');
+  const address=document.getElementById('custAddress');
+  if(isTableOrder){
+    if(banner){banner.style.display='block';banner.innerHTML=`🍽️ TABLE ${tableNumber} ORDER — Your order will be sent to the cafe POS as a Table ${tableNumber} order.`;}
+    if(address){address.value=`Table ${tableNumber}`;address.readOnly=true;address.placeholder=`Table ${tableNumber}`;}
+  }else{
+    if(banner) banner.style.display='none';
+    if(address){address.readOnly=false;if(address.value && /^Table \d+$/.test(address.value)) address.value='';address.placeholder='House / Street details';}
+  }
 }
 
 async function loadDataAutomatically() {
-  // Customer browsing reads the same cafe_store row used by the POS.
-  // A missing row is treated as an empty catalog; it is not a permanent loading state.
-  try {
-    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
-    if (error) throw error;
-    const record = (data && data.data) ? data.data : {};
-    cafeMenu = Array.isArray(record.menu) ? record.menu : [];
-    const rawDeals = Array.isArray(record.deals) ? record.deals : [];
-    const todayStr = new Date().toISOString().slice(0, 10);
-    cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
-    contactPhone = record.contactPhone || '03000878384';
-    cafePaymentMethods = Array.isArray(record.paymentMethods) ? record.paymentMethods : [];
-    window.__customerCloudError = '';
-  } catch (e) {
-    const reason = e?.message || e?.details || e?.hint || 'Unable to read cafe cloud data.';
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
+      if (error) throw error;
+      const record = (data && data.data) ? data.data : {};
+      cafeMenu = Array.isArray(record.menu) ? record.menu : [];
+      const rawDeals = Array.isArray(record.deals) ? record.deals : [];
+      const todayStr = new Date().toISOString().slice(0, 10);
+      cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
+      contactPhone = record.contactPhone || '03000878384';
+      cafePaymentMethods = Array.isArray(record.paymentMethods) ? record.paymentMethods : [];
+      window.__customerCloudError = '';
+      lastError = null;
+      break;
+    } catch (e) {
+      lastError = e;
+      if (attempt < 3) await new Promise(r => setTimeout(r, 500 * attempt));
+    }
+  }
+  if (lastError) {
+    const reason = lastError?.message || lastError?.details || lastError?.hint || 'Unable to read cafe cloud data.';
     window.__customerCloudError = reason;
-    console.warn('Customer cloud read failed:', e);
+    console.warn('Customer cloud read failed:', lastError);
   }
   renderAllViews();
   const menuBox = document.getElementById('menuList');
@@ -680,7 +457,6 @@ function renderLiveDealTicker() {
   box.textContent = `🔥 ${text}   •   `;
 }
 
-
 function selectCustomerPayment(value) {
   selectedCustomerPayment = value;
   document.querySelectorAll('input[name="customerPaymentMethod"]').forEach(r => { r.checked = r.value === value; });
@@ -692,23 +468,23 @@ function renderCustomerPaymentOptions() {
   const methods = Array.isArray(cafePaymentMethods) ? cafePaymentMethods : [];
   let html = `
     <label style="display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff;">
-      <input type="radio" name="customerPaymentMethod" value="Cash / Pay at Cafe" ${selectedCustomerPayment === 'Cash / Pay at Cafe' ? 'checked' : ''} onchange="selectCustomerPayment(this.value)">
+      <input type="radio" name="customerPaymentMethod" value="Cash / Pay at Cafe" ${selectedCustomerPayment === 'Cash / Pay at Cafe' ? 'checked' : ''} onchange="selectCustomerPayment(this.value)" style="width:auto;margin-top:3px;">
       <span><b>Cash / Pay at Cafe</b><br><small>Pay cash when your order is received or at the cafe.</small></span>
     </label>`;
   if (!methods.length) {
     box.innerHTML = html + '<div style="font-size:12px;color:#777;">No additional online payment accounts have been added by the cafe yet.</div>';
     return;
   }
-  html += methods.map((p, idx) => {
+  html += methods.map((p) => {
     const value = `${p.type || 'Payment'}${p.accountNumber ? ' — ' + p.accountNumber : ''}`;
-    const img = p.image ? `<img src="${p.image}" alt="${p.type || 'Payment'}" style="width:70px;height:70px;object-fit:contain;border:1px solid #ddd;border-radius:7px;background:#fff;">` : '';
+    const img = p.image ? `<img src="${p.image}" alt="${escapeHtml(p.type || 'Payment')}" style="width:70px;height:70px;object-fit:contain;border:1px solid #ddd;border-radius:7px;background:#fff;">` : '';
     return `<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff;">
-      <input type="radio" name="customerPaymentMethod" value="${value.replace(/"/g,'&quot;')}" ${selectedCustomerPayment === value ? 'checked' : ''} onchange="selectCustomerPayment(this.value)">
+      <input type="radio" name="customerPaymentMethod" value="${escapeHtml(value)}" ${selectedCustomerPayment === value ? 'checked' : ''} onchange="selectCustomerPayment(this.value)" style="width:auto;">
       ${img}
       <span style="font-size:13px;line-height:1.6;">
-        <b>${p.type || 'Payment'}</b><br>
-        ${p.accountNumber ? `<b>Account:</b> ${p.accountNumber}<br>` : ''}
-        ${p.accountTitle ? `<b>Title:</b> ${p.accountTitle}` : ''}
+        <b>${escapeHtml(p.type || 'Payment')}</b><br>
+        ${p.accountNumber ? `<b>Account:</b> ${escapeHtml(p.accountNumber)}<br>` : ''}
+        ${p.accountTitle ? `<b>Title:</b> ${escapeHtml(p.accountTitle)}` : ''}
       </span>
     </label>`;
   }).join('');
@@ -716,181 +492,110 @@ function renderCustomerPaymentOptions() {
 }
 
 function renderAllViews() {
+  renderLiveDealTicker();
+  renderCustomerPaymentOptions();
 
-renderLiveDealTicker();
-renderCustomerPaymentOptions();
+  const menuBox = document.getElementById('menuList');
+  if (cafeMenu.length === 0) {
+    menuBox.innerHTML = '<p>No menu items available currently.</p>';
+  } else {
+    menuBox.innerHTML = cafeMenu.map((i, idx) => `
+      <div class="menu-card">
+        <img src="${i.image || defaultFoodImg}" class="item-img" alt="${escapeHtml(i.name)}">
+        <div class="menu-card-info">
+          <h3>${escapeHtml(i.name)}</h3>
+          <div class="price-tag">Rs. ${Number(i.price) || 0}</div>
+        </div>
+        <button class="btn-add" onclick="addMenuIndexToCart(${idx})">+ Add</button>
+      </div>
+    `).join('');
+  }
 
-const menuBox = document.getElementById('menuList');
+  const dealsBox = document.getElementById('dealsList');
+  if (cafeDeals.length === 0) {
+    dealsBox.innerHTML = '<div class="info-panel"><p>No special deals active right now.</p></div>';
+  } else {
+    dealsBox.innerHTML = cafeDeals.map((d, idx) => `
+      <div class="menu-card" style="border-left: 4px solid var(--watermelon);">
+        <img src="${d.image || defaultFoodImg}" class="item-img" alt="${escapeHtml(d.title)}">
+        <div class="menu-card-info">
+          <h3 style="color:var(--watermelon-dark);">${escapeHtml(d.title)}</h3>
+          <div style="font-size:12px; color:#555; margin:3px 0;">${escapeHtml(d.description || '')}</div>
+          <div class="price-tag">Deal Price: Rs. ${Number(d.price) || 0}</div>
+          ${d.validUntil ? `<small style="color:#888;">Valid until: ${escapeHtml(d.validUntil)}</small>` : ''}
+        </div>
+        <button class="btn-add" onclick="addDealIndexToCart(${idx})">+ Add Deal</button>
+      </div>
+    `).join('');
+  }
 
-if (cafeMenu.length === 0) {
-
-menuBox.innerHTML = '<p>No menu items available currently.</p>';
-
-} else {
-
-menuBox.innerHTML = cafeMenu.map(i => `
-
-<div class="menu-card">
-
-<img src="${i.image || defaultFoodImg}" class="item-img" alt="${i.name}">
-
-<div class="menu-card-info">
-
-<h3>${i.name}</h3>
-
-<div class="price-tag">Rs. ${i.price}</div>
-
-</div>
-
-<button class="btn-add" onclick="addToCart('${i.name}', ${i.price})">+ Add</button>
-
-</div>
-
-`).join('');
-
+  document.getElementById('contactPhoneDisplay').innerText = contactPhone;
 }
 
-
-
-const dealsBox = document.getElementById('dealsList');
-
-if (cafeDeals.length === 0) {
-
-dealsBox.innerHTML = '<div class="info-panel"><p>No special deals active right now.</p></div>';
-
-} else {
-
-dealsBox.innerHTML = cafeDeals.map(d => `
-
-<div class="menu-card" style="border-left: 4px solid var(--watermelon);">
-
-<img src="${d.image || defaultFoodImg}" class="item-img" alt="${d.title}">
-
-<div class="menu-card-info">
-
-<h3 style="color:var(--watermelon-dark);">${d.title}</h3>
-
-<div style="font-size:12px; color:#555; margin:3px 0;">${d.description || ''}</div>
-
-<div class="price-tag">Deal Price: Rs. ${d.price}</div>
-
-${d.validUntil ? `<small style="color:#888;">Valid until: ${d.validUntil}</small>` : ''}
-
-</div>
-
-<button class="btn-add" onclick="addDealToCart('${d.title}', ${d.price})">+ Add Deal</button>
-
-</div>
-
-`).join('');
-
+function addMenuIndexToCart(idx) {
+  const item = cafeMenu[idx];
+  if (item) addToCart(item.name, Number(item.price) || 0);
 }
 
-
-
-document.getElementById('contactPhoneDisplay').innerText = contactPhone;
-
+function addDealIndexToCart(idx) {
+  const deal = cafeDeals[idx];
+  if (deal) addDealToCart(deal.title, Number(deal.price) || 0);
 }
-
-
 
 function addToCart(name, price) {
-
-// A successful submission locks the previous button. Adding a new item starts a fresh order.
-if (orderSubmitCompleted) {
-  orderSubmitCompleted = false;
-  orderSubmitInProgress = false;
-  const submitBtn = document.getElementById('submitOrderBtn');
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.innerText = 'Submit Order to Cafe POS 🛵';
-    submitBtn.style.opacity = '1';
-    submitBtn.style.cursor = 'pointer';
+  if (orderSubmitCompleted) {
+    orderSubmitCompleted = false;
+    orderSubmitInProgress = false;
+    const submitBtn = document.getElementById('submitOrderBtn');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'Submit Order to Cafe POS 🛵';
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    }
   }
+
+  const existing = cart.find(c => c.name === name);
+  if (existing) {
+    existing.qty += 1;
+    existing.total = existing.qty * price;
+  } else {
+    cart.push({ name, price, qty: 1, total: price });
+  }
+  updateCartUI();
 }
-
-const existing = cart.find(c => c.name === name);
-
-if (existing) {
-
-existing.qty += 1;
-
-existing.total = existing.qty * price;
-
-} else {
-
-cart.push({ name, price, qty: 1, total: price });
-
-}
-
-updateCartUI();
-
-}
-
-
 
 function addDealToCart(title, price) {
-
-addToCart(title, price);
-
-alert("Deal added to order summary! Go to menu view to submit.");
-
+  addToCart(title, price);
+  alert("Deal added to order summary! Go to menu view to submit.");
 }
-
-
 
 function removeFromCart(idx) {
-
-cart.splice(idx, 1);
-
-updateCartUI();
-
+  cart.splice(idx, 1);
+  updateCartUI();
 }
-
-
 
 function updateCartUI() {
-
-const box = document.getElementById('cartItems');
-
-let total = 0;
-
-if (cart.length === 0) {
-
-box.innerHTML = 'No items added.';
-
-document.getElementById('cartTotal').innerText = '0';
-
-return;
-
+  const box = document.getElementById('cartItems');
+  let total = 0;
+  if (cart.length === 0) {
+    box.innerHTML = 'No items added.';
+    document.getElementById('cartTotal').innerText = '0';
+    return;
+  }
+  box.innerHTML = cart.map((i, idx) => {
+    total += i.total;
+    return `
+      <div class="cart-item-row">
+        <span><b>${i.qty}x</b> ${escapeHtml(i.name)} (Rs. ${i.total})</span>
+        <button class="btn-add" style="padding: 2px 8px; font-size:11px; background:#E74C3C;" onclick="removeFromCart(${idx})">Remove</button>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('cartTotal').innerText = total;
 }
-
-box.innerHTML = cart.map((i, idx) => {
-
-total += i.total;
-
-return `
-
-<div class="cart-item-row">
-
-<span><b>${i.qty}x</b> ${i.name} (Rs. ${i.total})</span>
-
-<button class="btn-add" style="padding: 2px 8px; font-size:11px; background:#E74C3C;" onclick="removeFromCart(${idx})">Remove</button>
-
-</div>
-
-`;
-
-}).join('');
-
-document.getElementById('cartTotal').innerText = total;
-
-}
-
-
 
 async function submitOnlineOrder() {
-  // Lock before the first await. Rapid double-clicks therefore share one submission.
   if (orderSubmitInProgress) return;
   orderSubmitInProgress = true;
   const submitBtn = document.getElementById('submitOrderBtn');
@@ -917,24 +622,31 @@ async function submitOnlineOrder() {
       throw new Error('VALIDATION_FAILED');
     }
 
-    // One source ID is created for this click and is never regenerated during the request.
     const sourceOrderId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `ORD-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
     const orderData = {
-      orderId: null, sourceOrderId, invoiceAssigned: false,
-      timestamp: new Date().toLocaleString(), rawDate: new Date().toISOString().slice(0, 10),
+      orderId: null,
+      sourceOrderId,
+      invoiceAssigned: false,
+      timestamp: new Date().toLocaleString(),
+      rawDate: new Date().toISOString().slice(0, 10),
       createdAt: new Date().toISOString(),
-      customerName: name, phone, tableNumber: isTableOrder ? tableNumber : null,
-      orderType: isTableOrder ? 'table' : 'delivery', address: isTableOrder ? `Table ${tableNumber}` : address,
-      items: [...cart], totalAmount: cart.reduce((acc, i) => acc + i.total, 0),
-      acknowledged: false, status: 'Pending at Cafe POS...'
+      customerName: name,
+      phone,
+      tableNumber: isTableOrder ? tableNumber : null,
+      orderType: isTableOrder ? 'table' : 'delivery',
+      address: isTableOrder ? `Table ${tableNumber}` : address,
+      paymentMethod: selectedCustomerPayment || 'Cash / Pay at Cafe',
+      items: [...cart],
+      totalAmount: cart.reduce((acc, i) => acc + i.total, 0),
+      acknowledged: false,
+      status: 'Pending at Cafe POS...'
     };
 
-    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
+    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
     if (error) throw error;
     let record = (data && data.data) ? data.data : {};
     let existingOrders = Array.isArray(record.orders) ? record.orders : [];
 
-    // Server-side duplicate guard for old browsers/rapid retries.
     const normalizedPhone = String(phone).replace(/\D/g, '');
     const itemSignature = orderData.items.map(i => `${String(i.name).trim().toLowerCase()}|${Number(i.qty)}|${Number(i.price)}`).sort().join('~');
     const isRecentDuplicate = existingOrders.some(o => {
@@ -967,11 +679,12 @@ async function submitOnlineOrder() {
     updateCartUI();
     document.getElementById('custName').value = '';
     document.getElementById('custPhone').value = '';
-    document.getElementById('custAddress').value = '';
+    if (!isTableOrder) document.getElementById('custAddress').value = '';
     selectedCustomerPayment = 'Cash / Pay at Cafe';
     renderCustomerPaymentOptions();
 
     orderSubmitCompleted = true;
+    orderSubmitInProgress = false;
     if (submitBtn) {
       submitBtn.innerText = '✅ Order Submitted';
       submitBtn.style.opacity = '1';
@@ -980,7 +693,7 @@ async function submitOnlineOrder() {
     alert(isTableOrder ? `✅ Table ${tableNumber} order submitted successfully!` : '✅ Order submitted successfully!');
     document.getElementById('trackPhoneInput').value = phone;
     renderMyOrdersHistory();
-    switchView('ordersView');
+    switchView('ordersView', document.getElementById('nav-ordersView'));
   } catch (e) {
     if (e && e.message === 'DUPLICATE_RECENT_ORDER') {
       showCustomerOrderNotice('This order was already submitted. Please wait for the cafe POS to receive it.', true);
@@ -1000,101 +713,60 @@ async function submitOnlineOrder() {
 }
 
 async function renderMyOrdersHistory() {
+  const container = document.getElementById('myOrdersHistory');
+  const inputPhone = document.getElementById('trackPhoneInput').value.trim();
 
-const container = document.getElementById('myOrdersHistory');
+  if (!inputPhone) {
+    container.innerHTML = '<div class="info-panel"><p>Please enter your mobile phone number above to track your order status.</p></div>';
+    return;
+  }
 
-const inputPhone = document.getElementById('trackPhoneInput').value.trim();
+  container.innerHTML = '<div class="info-panel"><p>Fetching today\'s orders status from cafe POS...</p></div>';
 
+  try {
+    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    let record = (data && data.data) ? data.data : {};
 
-if (!inputPhone) {
+    let pendingList = Array.isArray(record.orders) ? record.orders : [];
+    let completedList = Array.isArray(record.completedOrders) ? record.completedOrders : [];
+    const todayDateStr = new Date().toISOString().slice(0, 10);
+    const cleanInput = inputPhone.replace(/\D/g, '');
 
-container.innerHTML = '<div class="info-panel"><p>Please enter your mobile phone number above to track your order status.</p></div>';
+    const matchesPhone = (o) => {
+      const p = String(o.phone || '').trim();
+      return p === inputPhone || (cleanInput && p.replace(/\D/g, '') === cleanInput);
+    };
 
-return;
+    let userPending = pendingList.filter(o => matchesPhone(o) && (!o.rawDate || o.rawDate === todayDateStr));
+    let userCompleted = completedList.filter(o => matchesPhone(o) && (o.completedAt && o.completedAt.slice(0, 10) === todayDateStr));
+    let allUserOrders = [...userPending, ...userCompleted];
 
+    if (allUserOrders.length === 0) {
+      container.innerHTML = '<div class="info-panel"><p>No active orders found for mobile number: <b>' + escapeHtml(inputPhone) + '</b> for today.</p></div>';
+      return;
+    }
+
+    container.innerHTML = allUserOrders.slice().reverse().map(o => `
+      <div class="info-panel" style="border-left: 4px solid ${o.acknowledged ? 'var(--success)' : 'var(--watermelon)'}">
+        <div style="display:flex; justify-content:space-between; font-weight:bold;">
+          <span>${o.orderId ? 'Order #' + escapeHtml(o.orderId) : 'Order (Awaiting Invoice #)'}</span>
+          <span style="color:var(--watermelon-dark);">Rs. ${o.totalAmount}</span>
+        </div>
+        <div style="font-size:11px; color:#777;">📅 ${escapeHtml(o.timestamp)}</div>
+        <div style="font-size:12px;margin-top:4px;"><b>Payment:</b> ${escapeHtml(o.paymentMethod || 'Cash / Pay at Cafe')}</div>
+        <div style="font-size:13px; font-weight:bold; color:${o.acknowledged ? 'var(--success)' : '#e67e22'}; margin: 6px 0;">
+          Status: ${escapeHtml(o.status || (o.acknowledged ? 'Order is Ready! ✅' : 'Pending at Cafe POS...'))}
+        </div>
+        <div style="font-size:12px; border-top:1px dashed #ccc; padding-top:5px;">
+          ${(o.items || []).map(i => `<div style="display:flex; justify-content:space-between;"><span>${i.qty}x ${escapeHtml(i.name)}</span><span>Rs.${i.total}</span></div>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = '<div class="info-panel"><p>Error fetching orders status.</p></div>';
+  }
 }
-
-
-
-container.innerHTML = '<div class="info-panel"><p>Fetching today\'s orders status from cafe POS...</p></div>';
-
-
-
-try {
-
-const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
-
-let record = (data && data.data) ? data.data : {};
-
-
-let pendingList = record.orders || [];
-
-let completedList = record.completedOrders || [];
-
-const todayDateStr = new Date().toISOString().slice(0, 10);
-
-
-
-let userPending = pendingList.filter(o => String(o.phone) === String(inputPhone) && (!o.rawDate || o.rawDate === todayDateStr));
-
-let userCompleted = completedList.filter(o => String(o.phone) === String(inputPhone) && (o.completedAt && o.completedAt.slice(0, 10) === todayDateStr));
-
-
-
-let allUserOrders = [...userPending, ...userCompleted];
-
-
-
-if (allUserOrders.length === 0) {
-
-container.innerHTML = '<div class="info-panel"><p>No active orders found for mobile number: <b>' + inputPhone + '</b> for today.</p></div>';
-
-return;
-
-}
-
-
-
-container.innerHTML = allUserOrders.slice().reverse().map(o => `
-
-<div class="info-panel" style="border-left: 4px solid ${o.acknowledged ? 'var(--success)' : 'var(--watermelon)'}">
-
-<div style="display:flex; justify-content:space-between; font-weight:bold;">
-
-<span>Order #${o.orderId}</span>
-
-<span style="color:var(--watermelon-dark);">Rs. ${o.totalAmount}</span>
-
-</div>
-
-<div style="font-size:11px; color:#777;">📅 ${o.timestamp}</div>
-<div style="font-size:12px;margin-top:4px;"><b>Payment:</b> ${o.paymentMethod || 'Cash / Pay at Cafe'}</div>
-
-<div style="font-size:13px; font-weight:bold; color:${o.acknowledged ? 'var(--success)' : '#e67e22'}; margin: 6px 0;">
-
-Status: ${o.status || (o.acknowledged ? 'Order is Ready! ✅' : 'Pending at Cafe POS...')}
-
-</div>
-
-<div style="font-size:12px; border-top:1px dashed #ccc; padding-top:5px;">
-
-${o.items.map(i => `<div style="display:flex; justify-content:space-between;"><span>${i.qty}x ${i.name}</span><span>Rs.${i.total}</span></div>`).join('')}
-
-</div>
-
-</div>
-
-`).join('');
-
-} catch (e) {
-
-container.innerHTML = '<div class="info-panel"><p>Error fetching orders status.</p></div>';
-
-}
-
-}
-
-
 
 window.addEventListener('load', async () => {
   applyTableOrderMode();
@@ -1105,5 +777,6 @@ window.addEventListener('load', async () => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadDataAutomatically().catch(() => {}); });
   setInterval(checkCustomerLicense, 60000);
 });
-
 </script>
+</body>
+</html>
