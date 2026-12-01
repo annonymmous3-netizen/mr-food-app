@@ -607,7 +607,10 @@ function subscribeCustomerRealtime() {
         const phone = document.getElementById('trackPhoneInput')?.value?.trim();
         if (phone) renderMyOrdersHistory().catch(() => {});
       })
-      .subscribe();
+      .subscribe((status, err) => {
+        if (status !== 'SUBSCRIBED') console.warn('Customer realtime status:', status, err || '');
+      });
+
   } catch (e) {
     console.warn('Customer realtime subscription unavailable.', e);
   }
@@ -626,22 +629,29 @@ if(isTableOrder){
 }
 
 async function loadDataAutomatically() {
-  // Customer browsing remains available regardless of the owner's subscription.
+  // Customer browsing reads the same cafe_store row used by the POS.
+  // A missing row is treated as an empty catalog; it is not a permanent loading state.
   try {
-    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).single();
+    const { data, error } = await db.from('cafe_store').select('data').eq('id', 1).maybeSingle();
     if (error) throw error;
-    if (data && data.data) {
-      cafeMenu = data.data.menu || [];
-      const rawDeals = data.data.deals || [];
-      const todayStr = new Date().toISOString().slice(0, 10);
-      cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
-      contactPhone = data.data.contactPhone || '03000878384';
-      cafePaymentMethods = Array.isArray(data.data.paymentMethods) ? data.data.paymentMethods : [];
-    }
+    const record = (data && data.data) ? data.data : {};
+    cafeMenu = Array.isArray(record.menu) ? record.menu : [];
+    const rawDeals = Array.isArray(record.deals) ? record.deals : [];
+    const todayStr = new Date().toISOString().slice(0, 10);
+    cafeDeals = rawDeals.filter(d => !d.validUntil || d.validUntil >= todayStr);
+    contactPhone = record.contactPhone || '03000878384';
+    cafePaymentMethods = Array.isArray(record.paymentMethods) ? record.paymentMethods : [];
+    window.__customerCloudError = '';
   } catch (e) {
-    console.log('Loading cloud defaults...');
+    const reason = e?.message || e?.details || e?.hint || 'Unable to read cafe cloud data.';
+    window.__customerCloudError = reason;
+    console.warn('Customer cloud read failed:', e);
   }
   renderAllViews();
+  const menuBox = document.getElementById('menuList');
+  if (menuBox && window.__customerCloudError) menuBox.innerHTML = '<p>Cloud menu is temporarily unavailable. Please refresh and try again.</p>';
+  const paymentBox = document.getElementById('customerPaymentOptions');
+  if (paymentBox && window.__customerCloudError) paymentBox.innerHTML = '<div style="font-size:12px;color:#777;">Payment details are temporarily unavailable. Please try again.</div>';
 }
 
 function renderLiveDealTicker() {
