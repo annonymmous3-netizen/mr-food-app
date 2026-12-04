@@ -33,7 +33,7 @@
     .hero {
       background: linear-gradient(135deg, #231914 0%, #591c11 65%, #b8321b 100%);
       color: #fff;
-      padding: 28px 20px 34px;
+      padding: 28px 20px 38px;
     }
 
     .hero-inner {
@@ -76,8 +76,70 @@
 
     .main {
       max-width: 1120px;
-      margin: -18px auto 0;
+      margin: -20px auto 0;
       padding: 0 18px;
+    }
+
+    /* Featured Deals Strip */
+    .deals-section {
+      margin-bottom: 18px;
+    }
+
+    .deals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .deal-banner {
+      background: linear-gradient(125deg, #2b1812 0%, #7c2212 100%);
+      color: #fff;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .deal-pill {
+      display: inline-block;
+      background: var(--warm);
+      color: #231914;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .deal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .deal-sub {
+      font-size: 0.8rem;
+      color: #f7e6df;
+      margin-top: 2px;
+    }
+
+    .deal-cta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .deal-price {
+      display: block;
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: #fde68a;
+      margin-bottom: 6px;
     }
 
     .controls-bar {
@@ -117,18 +179,25 @@
       border-color: var(--accent);
     }
 
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .search-box {
       padding: 8px 13px;
       border: 1px solid var(--border);
       border-radius: 9px;
       font-size: 0.88rem;
-      min-width: 220px;
+      min-width: 210px;
       background: #fff;
     }
 
     .menu-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
       gap: 16px;
     }
 
@@ -136,11 +205,63 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      overflow: hidden;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(35, 25, 20, 0.09);
+    }
+
+    /* Lightweight Local/Vercel Image Slot with Automatic Styled Fallback */
+    .item-media {
+      position: relative;
+      height: 132px;
+      background: linear-gradient(135deg, #fff1e6 0%, #fde2d2 55%, #fbd3bc 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .media-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #7c2d12;
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .media-fallback svg {
+      width: 30px;
+      height: 30px;
+      stroke: var(--accent);
+    }
+
+    .item-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
       gap: 12px;
     }
 
@@ -206,11 +327,14 @@
     .btn:active { transform: scale(0.98); }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-accent:hover { background: var(--accent-dark); }
+    .btn-warm { background: var(--warm); color: #231914; }
+    .btn-warm:hover { filter: brightness(0.95); }
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--ink);
     }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
 
     .floating-bar {
       position: fixed;
@@ -227,6 +351,7 @@
       align-items: center;
       box-shadow: 0 10px 28px rgba(0,0,0,0.22);
       z-index: 30;
+      cursor: pointer;
     }
 
     .drawer-backdrop {
@@ -304,6 +429,13 @@
       font-family: inherit;
     }
 
+    .cache-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 16px;
+      text-align: center;
+    }
+
     .toast {
       position: fixed;
       top: 18px;
@@ -341,12 +473,21 @@
   </header>
 
   <main class="main">
+    <!-- Featured Deals Banner -->
+    <section class="deals-section" aria-label="Featured Deals">
+      <div class="deals-grid" id="dealsGrid"></div>
+    </section>
+
     <div class="controls-bar">
       <div class="cat-list" id="categoryList"></div>
-      <input type="text" class="search-box" id="searchInput" placeholder="Search burgers, pizza, chai..." oninput="renderMenu()" />
+      <div class="search-wrap">
+        <input type="text" class="search-box" id="searchInput" placeholder="Search burgers, pizza, chai..." oninput="renderMenu()" />
+        <button type="button" class="btn btn-outline btn-sm" onclick="refreshMenuCache()" title="Refresh menu from server">Refresh Menu</button>
+      </div>
     </div>
 
     <div class="menu-grid" id="menuGrid"></div>
+    <p class="cache-note" id="cacheStatusText"></p>
   </main>
 
   <div class="floating-bar" onclick="openDrawer(true)">
@@ -401,36 +542,61 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Replace with your cafe WhatsApp number (international format without '+', e.g. 923001234567) to open a pre-filled WhatsApp order
+    // 1. Optional WhatsApp number (international format without '+', e.g. 923001234567)
     const CAFE_WHATSAPP_NUMBER = "";
-    const CART_STORAGE_KEY = "mr_food_naveed_customer_cart_v1";
-    const ORDERS_STORAGE_KEY = "mr_food_naveed_pos_orders_v1";
 
-    const MENU_ITEMS = [
-      { id: "m1", name: "Chicken Zinger Burger", category: "Burgers", price: 550, popular: true, desc: "Crispy spiced chicken fillet, lettuce, garlic mayo, toasted bun." },
-      { id: "m2", name: "Classic Beef Burger", category: "Burgers", price: 620, popular: false, desc: "Juicy grilled patty, cheddar cheese, caramelized onions, house sauce." },
-      { id: "m3", name: "Club Sandwich", category: "Snacks", price: 480, popular: true, desc: "Triple-decker toasted bread with chicken, egg, cheese & fries." },
-      { id: "m4", name: "Masala Fries", category: "Snacks", price: 280, popular: false, desc: "Golden fries tossed with tangy chaat spices and herbs." },
-      { id: "m5", name: "Chicken Fajita Pizza (M)", category: "Pizza", price: 1350, popular: true, desc: "Fajita chicken chunks, bell peppers, olives, melted mozzarella." },
-      { id: "m6", name: "Cold Coffee", category: "Beverages", price: 360, popular: true, desc: "Chilled blended coffee topped with creamy froth." },
-      { id: "m7", name: "Mint Margarita", category: "Beverages", price: 260, popular: false, desc: "Refreshing fresh mint, lime juice, and crushed ice." },
-      { id: "m8", name: "Karak Chai", category: "Beverages", price: 150, popular: false, desc: "Slow-brewed strong tea with milk and warm aroma." }
+    // 2. Low-egress database hook:
+    // Set menuEndpoint to a lightweight JSON endpoint (Supabase REST select=id,name,category,price,popular,desc,image or Firestore REST)
+    // and orderEndpoint to receive POST orders only on checkout.
+    const DB_HOOK = {
+      menuEndpoint: "",
+      orderEndpoint: "",
+      apiKey: "",
+      cacheTTLms: 6 * 60 * 60 * 1000 // Cache menu for 6 hours to prevent repeat egress
+    };
+
+    const STORAGE_KEYS = {
+      CART: "mr_food_naveed_customer_cart_v1",
+      ORDERS: "mr_food_naveed_pos_orders_v1",
+      MENU_CACHE: "mr_food_naveed_menu_cache_v2"
+    };
+
+    // Host compressed WebP/JPG photos inside your Vercel repo under /images/... (0 DB egress).
+    // If an image file is not uploaded yet, the card automatically displays a clean warm SVG placeholder.
+    const DEFAULT_MENU = [
+      { id: "m1", name: "Chicken Zinger Burger", category: "Burgers", price: 550, popular: true, image: "images/zinger.webp", desc: "Crispy spiced chicken fillet, lettuce, garlic mayo, toasted bun." },
+      { id: "m2", name: "Classic Beef Burger", category: "Burgers", price: 620, popular: false, image: "images/beef-burger.webp", desc: "Juicy grilled patty, cheddar cheese, caramelized onions, house sauce." },
+      { id: "m3", name: "Club Sandwich", category: "Snacks", price: 480, popular: true, image: "images/club-sandwich.webp", desc: "Triple-decker toasted bread with chicken, egg, cheese & fries." },
+      { id: "m4", name: "Masala Fries", category: "Snacks", price: 280, popular: false, image: "images/masala-fries.webp", desc: "Golden fries tossed with tangy chaat spices and herbs." },
+      { id: "m5", name: "Chicken Fajita Pizza (M)", category: "Pizza", price: 1350, popular: true, image: "images/fajita-pizza.webp", desc: "Fajita chicken chunks, bell peppers, olives, melted mozzarella." },
+      { id: "m6", name: "Cold Coffee", category: "Beverages", price: 360, popular: true, image: "images/cold-coffee.webp", desc: "Chilled blended coffee topped with creamy froth." },
+      { id: "m7", name: "Mint Margarita", category: "Beverages", price: 260, popular: false, image: "images/mint-margarita.webp", desc: "Refreshing fresh mint, lime juice, and crushed ice." },
+      { id: "m8", name: "Karak Chai", category: "Beverages", price: 150, popular: false, image: "images/karak-chai.webp", desc: "Slow-brewed strong tea with milk and warm aroma." }
     ];
 
+    const FEATURED_DEALS = [
+      { id: "d1", tag: "Combo Deal", name: "Zinger + Masala Fries + Margarita", price: 990, desc: "Save PKR 100 on our top-selling lunch & dinner combo." },
+      { id: "d2", tag: "Evening Special", name: "Club Sandwich + Cold Coffee", price: 780, desc: "Freshly toasted triple-decker paired with chilled frothy coffee." }
+    ];
+
+    let menuItems = structuredClone(DEFAULT_MENU);
     let activeCategory = "All";
-    let cart = loadCart();
+    let cart = loadJSON(STORAGE_KEYS.CART, []);
     let deferredPrompt = null;
 
-    function loadCart() {
+    function loadJSON(key, fallback) {
       try {
-        return JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || [];
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
       } catch {
-        return [];
+        return fallback;
       }
     }
 
-    function saveCart() {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
     }
 
     function formatPKR(val) {
@@ -445,8 +611,73 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2500);
     }
 
+    function updateCacheStatus(label) {
+      const el = document.getElementById("cacheStatusText");
+      if (el) el.textContent = label;
+    }
+
+    async function initMenuWithCache(forceNetwork = false) {
+      const cached = loadJSON(STORAGE_KEYS.MENU_CACHE, null);
+      const isFresh = cached && Array.isArray(cached.items) && (Date.now() - cached.savedAt < DB_HOOK.cacheTTLms);
+
+      if (!forceNetwork && isFresh) {
+        menuItems = cached.items;
+        updateCacheStatus(`Menu loaded from browser cache (0 DB egress) • Updated ${new Date(cached.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+        renderCategories();
+        renderMenu();
+        return;
+      }
+
+      if (DB_HOOK.menuEndpoint) {
+        try {
+          const res = await fetch(DB_HOOK.menuEndpoint, {
+            headers: DB_HOOK.apiKey ? { apikey: DB_HOOK.apiKey, Authorization: `Bearer ${DB_HOOK.apiKey}` } : {}
+          });
+          if (res.ok) {
+            const remoteData = await res.json();
+            if (Array.isArray(remoteData) && remoteData.length) {
+              menuItems = remoteData;
+              saveJSON(STORAGE_KEYS.MENU_CACHE, { savedAt: Date.now(), items: menuItems });
+              updateCacheStatus("Menu synced from cloud & cached locally for 6 hours.");
+              renderCategories();
+              renderMenu();
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      menuItems = cached?.items?.length ? cached.items : structuredClone(DEFAULT_MENU);
+      saveJSON(STORAGE_KEYS.MENU_CACHE, { savedAt: Date.now(), items: menuItems });
+      updateCacheStatus("Instant local menu active (0 DB egress).");
+      renderCategories();
+      renderMenu();
+    }
+
+    function refreshMenuCache() {
+      initMenuWithCache(true);
+      showToast("Menu refreshed");
+    }
+
+    function renderDeals() {
+      document.getElementById("dealsGrid").innerHTML = FEATURED_DEALS.map(deal => `
+        <div class="deal-banner">
+          <div>
+            <span class="deal-pill">${deal.tag}</span>
+            <div class="deal-title">${deal.name}</div>
+            <div class="deal-sub">${deal.desc}</div>
+          </div>
+          <div class="deal-cta">
+            <span class="deal-price">${formatPKR(deal.price)}</span>
+            <button class="btn btn-warm btn-sm" onclick="addDealToCart('${deal.id}')">+ Add Deal</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function renderCategories() {
-      const cats = ["All", ...new Set(MENU_ITEMS.map(i => i.category))];
+      const cats = ["All", ...new Set(menuItems.map(i => i.category))];
+      if (!cats.includes(activeCategory)) activeCategory = "All";
       document.getElementById("categoryList").innerHTML = cats.map(c => `
         <button class="cat-btn ${activeCategory === c ? "active" : ""}" onclick="setCategory('${c.replace(/'/g, "\'")}')">${c}</button>
       `).join("");
@@ -458,41 +689,73 @@
       renderMenu();
     }
 
+    function handleImgError(imgEl) {
+      const wrap = imgEl.parentElement;
+      const catLabel = wrap.dataset.cat || "Fresh Item";
+      wrap.innerHTML = `
+        <div class="media-fallback">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11h18M5 11a7 7 0 0 1 14 0M4 15h16a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a1 1 0 0 1 1-1Z"/>
+          </svg>
+          <span>${catLabel}</span>
+        </div>
+      `;
+    }
+
     function renderMenu() {
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const items = MENU_ITEMS.filter(item => {
+      const items = menuItems.filter(item => {
         const catOk = activeCategory === "All" || item.category === activeCategory;
-        const qOk = !q || item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
+        const qOk = !q || item.name.toLowerCase().includes(q) || (item.desc || "").toLowerCase().includes(q);
         return catOk && qOk;
       });
 
       document.getElementById("menuGrid").innerHTML = items.map(item => `
         <article class="item-card">
-          <div>
-            <div class="item-top">
-              <span class="item-cat">${item.category}</span>
-              ${item.popular ? `<span class="popular-tag">Popular</span>` : ""}
-            </div>
-            <h2 class="item-title" style="margin-top: 6px;">${item.name}</h2>
-            <p class="item-desc">${item.desc}</p>
+          <div class="item-media" data-cat="${item.category}">
+            ${item.image
+              ? `<img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleImgError(this)" />`
+              : `<div class="media-fallback"><span>${item.category}</span></div>`
+            }
           </div>
-          <div class="item-footer">
-            <span class="price">${formatPKR(item.price)}</span>
-            <button class="btn btn-accent" onclick="addToCart('${item.id}')">+ Add</button>
+          <div class="item-body">
+            <div>
+              <div class="item-top">
+                <span class="item-cat">${item.category}</span>
+                ${item.popular ? `<span class="popular-tag">Popular</span>` : ""}
+              </div>
+              <h2 class="item-title" style="margin-top: 6px;">${item.name}</h2>
+              <p class="item-desc">${item.desc || ""}</p>
+            </div>
+            <div class="item-footer">
+              <span class="price">${formatPKR(item.price)}</span>
+              <button class="btn btn-accent" onclick="addToCart('${item.id}')">+ Add</button>
+            </div>
           </div>
         </article>
       `).join("");
     }
 
     function addToCart(id) {
-      const item = MENU_ITEMS.find(m => m.id === id);
+      const item = menuItems.find(m => m.id === id);
       if (!item) return;
       const existing = cart.find(c => c.id === id);
       if (existing) existing.qty += 1;
       else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
-      saveCart();
+      saveJSON(STORAGE_KEYS.CART, cart);
       renderCartUI();
       showToast(`${item.name} added`);
+    }
+
+    function addDealToCart(dealId) {
+      const deal = FEATURED_DEALS.find(d => d.id === dealId);
+      if (!deal) return;
+      const existing = cart.find(c => c.id === deal.id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: deal.id, name: deal.name, price: deal.price, qty: 1 });
+      saveJSON(STORAGE_KEYS.CART, cart);
+      renderCartUI();
+      showToast(`${deal.name} added`);
     }
 
     function updateQty(id, delta) {
@@ -500,7 +763,7 @@
       if (idx === -1) return;
       cart[idx].qty += delta;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      saveCart();
+      saveJSON(STORAGE_KEYS.CART, cart);
       renderCartUI();
     }
 
@@ -541,7 +804,7 @@
       if (e.target.id === "drawerBackdrop") openDrawer(false);
     }
 
-    function submitOrder(e) {
+    async function submitOrder(e) {
       e.preventDefault();
       if (!cart.length) {
         showToast("Please add at least one item first.");
@@ -566,12 +829,22 @@
         total
       };
 
-      // Saves to shared browser storage key used by the POS app on the same origin
-      try {
-        const existingOrders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY)) || [];
-        existingOrders.unshift(orderRecord);
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(existingOrders));
-      } catch {}
+      // Local POS sync (same origin)
+      const existingOrders = loadJSON(STORAGE_KEYS.ORDERS, []);
+      existingOrders.unshift(orderRecord);
+      saveJSON(STORAGE_KEYS.ORDERS, existingOrders);
+
+      // Single write-only cloud POST at checkout (minimal egress)
+      if (DB_HOOK.orderEndpoint) {
+        fetch(DB_HOOK.orderEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(DB_HOOK.apiKey ? { apikey: DB_HOOK.apiKey, Authorization: `Bearer ${DB_HOOK.apiKey}` } : {})
+          },
+          body: JSON.stringify(orderRecord)
+        }).catch(() => {});
+      }
 
       if (CAFE_WHATSAPP_NUMBER) {
         const lines = [
@@ -582,12 +855,11 @@
           `Total: *${formatPKR(total)}*`,
           notes ? `Notes: ${notes}` : ""
         ].filter(Boolean);
-        window.open(`https://wa.me/${CAFE_WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("
-"))}`, "_blank");
+        window.open(`https://wa.me/${CAFE_WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
       }
 
       cart = [];
-      saveCart();
+      saveJSON(STORAGE_KEYS.CART, cart);
       renderCartUI();
       document.getElementById("orderForm").reset();
       openDrawer(false);
@@ -608,8 +880,8 @@
       document.getElementById("installBtn").style.display = "none";
     }
 
-    renderCategories();
-    renderMenu();
+    renderDeals();
+    initMenuWithCache(false);
     renderCartUI();
   </script>
 </body>
