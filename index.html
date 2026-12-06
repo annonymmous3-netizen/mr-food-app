@@ -584,7 +584,10 @@
       const bar = document.getElementById('categoryTabsBar');
       if (!bar) return;
 
-      const tabs = ['ALL', ...categoriesList];
+      const sortedCategories = [...categoriesList].sort((a, b) =>
+        String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true })
+      );
+      const tabs = ['ALL', ...sortedCategories];
       bar.innerHTML = tabs.map(cat => {
         const isActive = selectedCategory.toLowerCase() === cat.toLowerCase();
         const label = cat === 'ALL' ? 'All Items' : cat;
@@ -622,9 +625,10 @@
         return;
       }
 
-      const filteredItems = selectedCategory === 'ALL'
+      const filteredItems = (selectedCategory === 'ALL'
         ? menuItems
-        : menuItems.filter(item => String(item.category || 'Burgers').toLowerCase() === selectedCategory.toLowerCase());
+        : menuItems.filter(item => String(item.category || 'Burgers').toLowerCase() === selectedCategory.toLowerCase())
+      ).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true }));
 
       if (filteredItems.length === 0) {
         grid.innerHTML = `<div class="info-card">No items in <strong>${escapeHtml(selectedCategory)}</strong> right now.</div>`;
