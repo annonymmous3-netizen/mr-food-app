@@ -182,6 +182,47 @@
       color: var(--white);
     }
 
+    .category-tabs-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+    }
+
+    .cat-tab-btn {
+      background: var(--white);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .cat-tab-btn.active,
+    .cat-tab-btn:hover {
+      background: var(--primary);
+      color: var(--white);
+      border-color: var(--primary);
+    }
+
+    .cat-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+
     .card-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -402,6 +443,7 @@
         <span>Our Menu</span>
         <button class="refresh-btn" onclick="refreshCatalog(true)">🔄 Refresh Menu</button>
       </div>
+      <div id="categoryTabsBar" class="category-tabs-bar"></div>
       <div id="menuGrid" class="card-grid"></div>
     </section>
 
@@ -495,18 +537,66 @@
     const FIREBASE_DB_URL = 'https://mr-food-cafe-naveed-default-rtdb.asia-southeast1.firebasedatabase.app';
     const DEFAULT_IMG = 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300';
 
-    const defaultMenu = [
-      { id: 1, name: "Zinger Burger", price: 300, image: "" },
-      { id: 2, name: "Chicken Burger", price: 250, image: "" },
-      { id: 3, name: "Club Sandwich", price: 320, image: "" },
-      { id: 4, name: "Fries Large", price: 150, image: "" },
-      { id: 5, name: "Cold Drink 1.5L", price: 180, image: "" }
+    const defaultCategories = [
+      "Shawarma",
+      "Burgers",
+      "Sandwiches",
+      "Dahi Bhallay",
+      "Paratha Roll",
+      "Roast & Wings",
+      "Snacks",
+      "Momos"
     ];
 
+    const defaultMenu = [
+      { id: 1, name: "Zinger Burger", category: "Burgers", price: 300, image: "" },
+      { id: 2, name: "Chicken Burger", category: "Burgers", price: 250, image: "" },
+      { id: 3, name: "Club Sandwich", category: "Sandwiches", price: 320, image: "" },
+      { id: 4, name: "Fries Large", category: "Snacks", price: 150, image: "" },
+      { id: 5, name: "Cold Drink 1.5L", category: "Snacks", price: 180, image: "" }
+    ];
+
+    let categoriesList = JSON.parse(localStorage.getItem('customerCategoriesCache')) || [...defaultCategories];
     let menuItems = JSON.parse(localStorage.getItem('customerMenuCache')) || defaultMenu;
     let dealsList = JSON.parse(localStorage.getItem('customerDealsCache')) || [];
     let contactPhone = localStorage.getItem('customerContactCache') || '03000878384';
     let cart = JSON.parse(localStorage.getItem('customerCart')) || [];
+    let selectedCategory = 'ALL';
+
+    function normalizeCategories() {
+      defaultCategories.forEach(cat => {
+        if (!categoriesList.some(c => c.toLowerCase() === cat.toLowerCase())) {
+          categoriesList.push(cat);
+        }
+      });
+      menuItems.forEach(item => {
+        if (!item.category) {
+          item.category = 'Burgers';
+        } else if (!categoriesList.some(c => c.toLowerCase() === String(item.category).toLowerCase())) {
+          categoriesList.push(String(item.category));
+        }
+      });
+      localStorage.setItem('customerCategoriesCache', JSON.stringify(categoriesList));
+    }
+
+    function renderCategoryTabs() {
+      normalizeCategories();
+      const bar = document.getElementById('categoryTabsBar');
+      if (!bar) return;
+
+      const tabs = ['ALL', ...categoriesList];
+      bar.innerHTML = tabs.map(cat => {
+        const isActive = selectedCategory.toLowerCase() === cat.toLowerCase();
+        const label = cat === 'ALL' ? 'All Items' : cat;
+        return `<button class="cat-tab-btn ${isActive ? 'active' : ''}" onclick="selectCategoryFilter('${escapeAttr(cat)}')">${escapeHtml(label)}</button>`;
+      }).join('');
+    }
+
+    function selectCategoryFilter(cat) {
+      selectedCategory = cat;
+      renderCategoryTabs();
+      renderMenu();
+    }
 
     function toggleDrawer(forceState) {
       const drawer = document.getElementById('navDrawer');
@@ -525,15 +615,27 @@
     }
 
     function renderMenu() {
+      normalizeCategories();
       const grid = document.getElementById('menuGrid');
       if (!menuItems || menuItems.length === 0) {
         grid.innerHTML = '<div class="info-card">No menu items available right now.</div>';
         return;
       }
-      grid.innerHTML = menuItems.map(item => `
+
+      const filteredItems = selectedCategory === 'ALL'
+        ? menuItems
+        : menuItems.filter(item => String(item.category || 'Burgers').toLowerCase() === selectedCategory.toLowerCase());
+
+      if (filteredItems.length === 0) {
+        grid.innerHTML = `<div class="info-card">No items in <strong>${escapeHtml(selectedCategory)}</strong> right now.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filteredItems.map(item => `
         <div class="food-card">
           <img class="food-img" src="${item.image || DEFAULT_IMG}" alt="${escapeHtml(item.name)}" onerror="this.src='${DEFAULT_IMG}'">
           <div class="food-body">
+            <span class="cat-badge">${escapeHtml(item.category || 'Burgers')}</span>
             <h3 class="food-title">${escapeHtml(item.name)}</h3>
             <div class="food-price">Rs. ${item.price}</div>
           </div>
@@ -578,6 +680,10 @@
         if (res.ok) {
           const data = await res.json();
           if (data) {
+            if (Array.isArray(data.categories) && data.categories.length > 0) {
+              categoriesList = data.categories;
+              localStorage.setItem('customerCategoriesCache', JSON.stringify(categoriesList));
+            }
             if (Array.isArray(data.menu) && data.menu.length > 0) {
               menuItems = data.menu;
               localStorage.setItem('customerMenuCache', JSON.stringify(menuItems));
@@ -593,10 +699,12 @@
             }
           }
         }
+        renderCategoryTabs();
         renderMenu();
         renderDeals();
         if (showToast) alert('Menu & deals updated!');
       } catch (e) {
+        renderCategoryTabs();
         renderMenu();
         renderDeals();
         if (showToast) alert('Showing saved menu.');
@@ -801,6 +909,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('contactPhoneText').innerText = contactPhone;
+      renderCategoryTabs();
       renderMenu();
       renderDeals();
       updateCartBar();
