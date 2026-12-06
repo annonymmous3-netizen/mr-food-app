@@ -31,7 +31,7 @@
     .top-header {
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: var(--white);
-      padding: 14px 16px;
+      padding: 12px 16px;
       position: sticky;
       top: 0;
       z-index: 50;
@@ -72,14 +72,15 @@
       line-height: 1.15;
     }
 
-    .tagline-pill {
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.35);
-      padding: 5px 10px;
-      border-radius: 16px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
+    .header-logo-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #FFFFFF;
+      border: 2px solid rgba(255,255,255,0.85);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+      flex-shrink: 0;
     }
 
     .drawer-backdrop {
@@ -375,7 +376,7 @@
         <button class="menu-toggle-btn" onclick="toggleDrawer()" aria-label="Open Navigation">☰</button>
         <h1 class="brand-title">MR FOOD<br>CAFE<br>NAVEED</h1>
       </div>
-      <div class="tagline-pill">Premier Taste</div>
+      <img id="customerHeaderLogo" src="icon-192.png" alt="MR FOOD CAFE NAVEED Logo" class="header-logo-badge" onerror="this.style.display='none';">
     </div>
   </header>
 
