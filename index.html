@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#8E0000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MR FOOD CAFE">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>MR FOOD CAFE NAVEED - Order Online</title>
   <style>
     :root {
@@ -410,6 +417,16 @@
   </style>
 </head>
 <body>
+  <div id="pwaInstallBar" style="display:none;position:sticky;top:0;z-index:120;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
+    <div style="max-width:1080px;margin:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <img src="./icons/icon-192.png" alt="MR FOOD CAFE app icon" style="width:42px;height:42px;object-fit:contain;border-radius:9px;background:#fff;">
+        <div style="min-width:0;"><div style="font-weight:800;color:#3b2500;">Install MR FOOD CAFE</div><div id="pwaInstallHint" style="font-size:12px;color:#5f4b20;">Add our app to your home screen for quick ordering</div></div>
+      </div>
+      <button id="pwaInstallButton" type="button" style="border:0;border-radius:8px;background:#8E0000;color:white;font-weight:800;padding:10px 13px;white-space:nowrap;cursor:pointer;">Install App</button>
+      <button id="pwaInstallClose" type="button" aria-label="Close install banner" style="border:0;background:transparent;font-size:22px;color:#5f4b20;padding:2px 5px;cursor:pointer;">×</button>
+    </div>
+  </div>
 
   <header class="top-header">
     <div class="header-row">
@@ -919,6 +936,69 @@
       updateCartBar();
       refreshCatalog(false);
     });
+  </script>
+
+  <script>
+    (() => {
+      let deferredInstallPrompt = null;
+      const bar = document.getElementById('pwaInstallBar');
+      const installBtn = document.getElementById('pwaInstallButton');
+      const hint = document.getElementById('pwaInstallHint');
+      const closeBtn = document.getElementById('pwaInstallClose');
+      const isStandalone = () =>
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      function showInstallBar(message) {
+        if (!bar || isStandalone()) return;
+        if (message) hint.textContent = message;
+        bar.style.display = 'block';
+      }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js').catch(err => {
+            console.warn('App offline support could not be enabled:', err);
+          });
+        });
+      }
+
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        showInstallBar('Install the app on this device for quick ordering');
+        installBtn.textContent = 'Install App';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (bar) bar.style.display = 'none';
+      });
+
+      installBtn?.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (bar) bar.style.display = 'none';
+          return;
+        }
+        const ua = navigator.userAgent || '';
+        if (/iphone|ipad|ipod/i.test(ua)) {
+          showInstallBar('On iPhone/iPad: tap Share, then “Add to Home Screen”.');
+        } else if (/android/i.test(ua)) {
+          showInstallBar('In Chrome, tap ⋮ (menu), then “Install app” or “Add to Home screen”.');
+        } else {
+          showInstallBar('In Chrome/Edge, use the Install icon in the address bar or browser menu → Install page as app.');
+        }
+      });
+
+      closeBtn?.addEventListener('click', () => { bar.style.display = 'none'; });
+      if (!isStandalone()) {
+        // Keep a visible manual install route on browsers that do not fire the prompt.
+        showInstallBar('Add MR FOOD CAFE to your home screen for quick ordering');
+      }
+    })();
   </script>
 </body>
 </html>
