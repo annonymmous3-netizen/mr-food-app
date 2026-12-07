@@ -417,7 +417,7 @@
   </style>
 </head>
 <body>
-  <div id="pwaInstallBar" style="display:none;position:sticky;top:0;z-index:120;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
+  <div id="pwaInstallBar" style="display:none;position:sticky;top:0;z-index:9999;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
     <div style="max-width:1080px;margin:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:9px;min-width:0;">
         <img src="./icons/icon-192.png" alt="MR FOOD CAFE app icon" style="width:42px;height:42px;object-fit:contain;border-radius:9px;background:#fff;">
@@ -709,10 +709,8 @@
               menuItems = data.menu;
               localStorage.setItem('customerMenuCache', JSON.stringify(menuItems));
             }
-            if (Array.isArray(data.deals)) {
-              dealsList = data.deals;
-              localStorage.setItem('customerDealsCache', JSON.stringify(dealsList));
-            }
+            if (Array.isArray(data.deals)) { dealsList = data.deals; localStorage.setItem('customerDealsCache', JSON.stringify(dealsList)); }
+            if (data.stockAvailability && typeof data.stockAvailability === 'object') { stockAvailability=data.stockAvailability; localStorage.setItem('customerStockAvailability',JSON.stringify(stockAvailability)); }
             if (data.contactPhone) {
               contactPhone = data.contactPhone;
               localStorage.setItem('customerContactCache', contactPhone);
@@ -732,8 +730,14 @@
       }
     }
 
+    function customerStockCheck(name, qty=1) {
+      const item=menuItems.find(x=>x.name===name); if(!item || !item.stockCategory)return {ok:true};
+      const available=Number(stockAvailability[item.stockCategory] ?? 0); const needed=Math.max(0.01,Number(item.stockUse||1))*qty;
+      return {ok:available>=needed,category:item.stockCategory,available};
+    }
     function addToCart(name, price) {
-      const existing = cart.find(i => i.name === name);
+      const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
+      if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return; }
       if (existing) {
         existing.qty += 1;
         existing.total = existing.qty * existing.price;
@@ -751,6 +755,7 @@
       if (item.qty <= 0) {
         cart.splice(index, 1);
       } else {
+        const stock=customerStockCheck(item.name,item.qty); if(!stock.ok){item.qty-=delta;alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}
         item.total = item.qty * item.price;
       }
       saveCart();
@@ -812,6 +817,8 @@
 
     async function submitCustomerOrder() {
       if (cart.length === 0) return alert('Your cart is empty.');
+      try { const fresh=await fetch(`${FIREBASE_DB_URL}/public.json`, {cache:'no-store'}); if(fresh.ok){const latest=await fresh.json();if(latest&&latest.stockAvailability)stockAvailability=latest.stockAvailability;} } catch(e) { /* use most recently synced stock snapshot */ }
+      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
@@ -985,11 +992,11 @@
         }
         const ua = navigator.userAgent || '';
         if (/iphone|ipad|ipod/i.test(ua)) {
-          showInstallBar('On iPhone/iPad: tap Share, then “Add to Home Screen”.');
+          showInstallBar('Installation prompt is not available in this browser. On iPhone/iPad, tap Share → Add to Home Screen.');
         } else if (/android/i.test(ua)) {
-          showInstallBar('In Chrome, tap ⋮ (menu), then “Install app” or “Add to Home screen”.');
+          showInstallBar('Chrome has not offered automatic installation yet. Open ⋮ menu → Install app or Add to Home screen.');
         } else {
-          showInstallBar('In Chrome/Edge, use the Install icon in the address bar or browser menu → Install page as app.');
+          showInstallBar('Automatic install is not available here. In Chrome/Edge, use the address-bar Install icon or menu → Install page as app.');
         }
       });
 
