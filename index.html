@@ -248,10 +248,18 @@
     }
 
     .food-img {
+      display: block;
       width: 100%;
-      height: 150px;
-      object-fit: cover;
-      background: #EFEFEF;
+      height: 125px;
+      max-height: 125px;
+      object-fit: contain;
+      object-position: center;
+      background: #F7F7F7;
+      padding: 4px;
+      box-sizing: border-box;
+    }
+    @media (min-width: 700px) {
+      .food-img { height: 145px; max-height: 145px; }
     }
 
     .food-body {
@@ -417,16 +425,17 @@
   </style>
 </head>
 <body>
-  <!-- PWA install option: visible at the top whenever the site is not already installed -->
-  <div id="pwaInstallBar" role="region" aria-label="Install MR FOOD CAFE app" style="display:none;position:sticky;top:0;z-index:10000;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
-    <div style="max-width:1080px;margin:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+  <div id="pwaInstallBar" style="display:none;position:sticky;top:0;z-index:120;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
+    <div style="max-width:1080px;margin:auto;display:flex;align-items:center;gap:10px;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
         <img src="./icons/icon-192.png" alt="MR FOOD CAFE app icon" style="width:42px;height:42px;object-fit:contain;border-radius:9px;background:#fff;">
-        <div style="min-width:0;"><div style="font-weight:800;color:#3b2500;">Install MR FOOD CAFE</div><div id="pwaInstallHint" aria-live="polite" style="font-size:12px;color:#5f4b20;">Install our app for quick ordering</div></div>
+        <div style="min-width:0;"><div style="font-weight:800;color:#3b2500;">Install MR FOOD CAFE</div><div id="pwaInstallHint" style="font-size:12px;color:#5f4b20;">Add our app to your home screen for quick ordering</div></div>
       </div>
-      <button id="pwaInstallButton" type="button" style="border:0;border-radius:8px;background:#8E0000;color:white;font-weight:800;padding:11px 15px;white-space:nowrap;cursor:pointer;">Install App</button>
+      <button id="pwaInstallButton" type="button" style="border:0;border-radius:8px;background:#8E0000;color:white;font-weight:800;padding:10px 13px;white-space:nowrap;cursor:pointer;">Install App</button>
+      <button id="pwaInstallClose" type="button" aria-label="Close install banner" style="border:0;background:transparent;font-size:22px;color:#5f4b20;padding:2px 5px;cursor:pointer;">×</button>
     </div>
   </div>
+
   <header class="top-header">
     <div class="header-row">
       <div class="brand-block">
@@ -708,8 +717,10 @@
               menuItems = data.menu;
               localStorage.setItem('customerMenuCache', JSON.stringify(menuItems));
             }
-            if (Array.isArray(data.deals)) { dealsList = data.deals; localStorage.setItem('customerDealsCache', JSON.stringify(dealsList)); }
-            if (data.stockAvailability && typeof data.stockAvailability === 'object') { stockAvailability=data.stockAvailability; localStorage.setItem('customerStockAvailability',JSON.stringify(stockAvailability)); }
+            if (Array.isArray(data.deals)) {
+              dealsList = data.deals;
+              localStorage.setItem('customerDealsCache', JSON.stringify(dealsList));
+            }
             if (data.contactPhone) {
               contactPhone = data.contactPhone;
               localStorage.setItem('customerContactCache', contactPhone);
@@ -729,14 +740,8 @@
       }
     }
 
-    function customerStockCheck(name, qty=1) {
-      const item=menuItems.find(x=>x.name===name); if(!item || !item.stockCategory)return {ok:true};
-      const available=Number(stockAvailability[item.stockCategory] ?? 0); const needed=Math.max(0.01,Number(item.stockUse||1))*qty;
-      return {ok:available>=needed,category:item.stockCategory,available};
-    }
     function addToCart(name, price) {
-      const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
-      if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return; }
+      const existing = cart.find(i => i.name === name);
       if (existing) {
         existing.qty += 1;
         existing.total = existing.qty * existing.price;
@@ -754,7 +759,6 @@
       if (item.qty <= 0) {
         cart.splice(index, 1);
       } else {
-        const stock=customerStockCheck(item.name,item.qty); if(!stock.ok){item.qty-=delta;alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}
         item.total = item.qty * item.price;
       }
       saveCart();
@@ -816,8 +820,6 @@
 
     async function submitCustomerOrder() {
       if (cart.length === 0) return alert('Your cart is empty.');
-      try { const fresh=await fetch(`${FIREBASE_DB_URL}/public.json`); if(fresh.ok){const latest=await fresh.json();if(latest&&latest.stockAvailability)stockAvailability=latest.stockAvailability;} } catch(e) {}
-      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
@@ -950,72 +952,60 @@
       const bar = document.getElementById('pwaInstallBar');
       const installBtn = document.getElementById('pwaInstallButton');
       const hint = document.getElementById('pwaInstallHint');
-      if (!bar || !installBtn || !hint) return;
-
-      const isInstalled = () =>
+      const closeBtn = document.getElementById('pwaInstallClose');
+      const isStandalone = () =>
         window.matchMedia('(display-mode: standalone)').matches ||
-        window.matchMedia('(display-mode: window-controls-overlay)').matches ||
         window.navigator.standalone === true;
 
-      const showInstallOption = (message) => {
-        if (isInstalled()) { bar.style.display = 'none'; return; }
+      function showInstallBar(message) {
+        if (!bar || isStandalone()) return;
         if (message) hint.textContent = message;
         bar.style.display = 'block';
-      };
+      }
 
-      // Register the service worker from the customer site's own folder.
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./service-worker.js', { scope: './' })
-            .catch(error => console.warn('PWA service worker registration failed:', error));
+          navigator.serviceWorker.register('./service-worker.js').catch(err => {
+            console.warn('App offline support could not be enabled:', err);
+          });
         });
       }
 
-      // Chrome/Edge fires this only when its install requirements are satisfied.
       window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
         deferredInstallPrompt = event;
-        showInstallOption('Tap Install App to add MR FOOD CAFE to this device');
+        showInstallBar('Install the app on this device for quick ordering');
+        installBtn.textContent = 'Install App';
       });
 
       window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
-        bar.style.display = 'none';
+        if (bar) bar.style.display = 'none';
       });
 
-      installBtn.addEventListener('click', async () => {
-        if (isInstalled()) { bar.style.display = 'none'; return; }
+      installBtn?.addEventListener('click', async () => {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();
-          const choice = await deferredInstallPrompt.userChoice;
+          await deferredInstallPrompt.userChoice;
           deferredInstallPrompt = null;
-          if (choice && choice.outcome === 'accepted') bar.style.display = 'none';
-          else showInstallOption('Installation was not completed. Tap Install App to try again.');
+          if (bar) bar.style.display = 'none';
           return;
         }
-
         const ua = navigator.userAgent || '';
-        const isAndroid = /android/i.test(ua);
-        const isIOS = /iphone|ipad|ipod/i.test(ua);
-        const isGoogleApp = /; wv\)|GSA\//i.test(ua) || (/Android/i.test(ua) && /Version\//i.test(ua) && !/Chrome\//i.test(ua));
-        const isChrome = /Chrome\//i.test(ua) && !/Edg\//i.test(ua);
-
-        if (isGoogleApp) {
-          showInstallOption('Open this page in Google Chrome first, then tap Install App or Chrome menu ⋮ → Install app.');
-        } else if (isAndroid && isChrome) {
-          showInstallOption('In Chrome, tap ⋮ (top-right menu) → Install app. If unavailable, choose Add to Home screen.');
-        } else if (isAndroid) {
-          showInstallOption('For installation, open this page in Google Chrome, then tap ⋮ → Install app / Add to Home screen.');
-        } else if (isIOS) {
-          showInstallOption('In Safari, tap Share, then choose Add to Home Screen.');
+        if (/iphone|ipad|ipod/i.test(ua)) {
+          showInstallBar('On iPhone/iPad: tap Share, then “Add to Home Screen”.');
+        } else if (/android/i.test(ua)) {
+          showInstallBar('In Chrome, tap ⋮ (menu), then “Install app” or “Add to Home screen”.');
         } else {
-          showInstallOption('In Chrome or Edge, use the Install icon in the address bar or menu → Install page as app.');
+          showInstallBar('In Chrome/Edge, use the Install icon in the address bar or browser menu → Install page as app.');
         }
       });
 
-      // Show the install option immediately for visitors who have not installed the app.
-      // The button remains available even when the browser cannot show a native prompt.
-      if (!isInstalled()) showInstallOption('Install our app for quick ordering');
+      closeBtn?.addEventListener('click', () => { bar.style.display = 'none'; });
+      if (!isStandalone()) {
+        // Keep a visible manual install route on browsers that do not fire the prompt.
+        showInstallBar('Add MR FOOD CAFE to your home screen for quick ordering');
+      }
     })();
   </script>
 </body>
