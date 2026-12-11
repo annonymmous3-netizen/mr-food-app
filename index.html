@@ -749,9 +749,14 @@
     }
 
     function customerStockCheck(name, qty=1) {
-      const item=menuItems.find(x=>x.name===name); if(!item || !item.stockCategory)return {ok:true};
-      const available=Number(stockAvailability[item.stockCategory] ?? 0); const needed=Math.max(0.01,Number(item.stockUse||1))*qty;
-      return {ok:available>=needed,category:item.stockCategory,available};
+      const item=menuItems.find(x=>x.name===name);
+      if(!item)return {ok:true};
+      const explicitCategory=String(item.stockCategory||'').trim();
+      const category=explicitCategory || Object.keys(stockAvailability||{}).find(c=>String(c).trim().toLowerCase()===String(item.category||'').trim().toLowerCase()) || '';
+      if(!category)return {ok:true};
+      const available=Number(stockAvailability[category] ?? 0);
+      const needed=Math.max(0.01,Number(item.stockUse||1))*Math.max(1,Number(qty)||1);
+      return {ok:available>=needed,category,available,needed};
     }
     function addToCart(name, price) {
       const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
@@ -835,13 +840,16 @@
 
     async function submitCustomerOrder() {
       if (cart.length === 0) return alert('Your cart is empty.');
+      // Open a tab synchronously from the Place Order click so the browser does not block WhatsApp later.
+      const whatsappWindow = window.open('about:blank', '_blank');
       try { const fresh=await fetch(`${FIREBASE_DB_URL}/public.json`); if(fresh.ok){const latest=await fresh.json();if(latest&&latest.stockAvailability)stockAvailability=latest.stockAvailability;} } catch(e) {}
-      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
+      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
 
       if (!name || !phone) {
+        if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();
         return alert('Please enter your name and mobile number.');
       }
 
@@ -871,13 +879,18 @@
         });
         if (!res.ok) throw new Error('Failed to send order');
 
+        const orderLines = payload.items.map(i => `- ${i.name} x${i.qty} = Rs. ${Number(i.total)||0}`).join('\n');
+        const waText = `New MR FOOD CAFE order\nOrder #${orderId}\nName: ${name}\nMobile: ${phone}\nAddress: ${address || 'Not provided'}\n\n${orderLines}\n\nTotal: Rs. ${totalAmount}`;
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
+        else window.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
         cart = [];
         saveCart();
         updateCartBar();
         closeCartModal();
         document.getElementById('trackPhoneInput').value = phone;
-        alert(`Order #${orderId} placed! You can track it under Track Order.`);
+        alert(`Order #${orderId} placed! WhatsApp is opening with the order details. Tap Send in WhatsApp to share it.`);
       } catch (e) {
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
         alert('Could not place order right now. Please check your connection and try again.');
       }
     }
