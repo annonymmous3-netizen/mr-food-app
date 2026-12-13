@@ -375,7 +375,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0,0,0,0.55);
-      z-index: 100;
+      z-index: 1000;
       align-items: center;
       justify-content: center;
       padding: 14px;
@@ -762,7 +762,9 @@
       return {ok:available>=needed,category,available,needed};
     }
     function addToCart(name, price) {
-      const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
+      price = Number(price) || 0;
+      if (!Array.isArray(cart)) cart = [];
+      const existing = cart.find(i => i.name === name); const nextQty=(existing?Number(existing.qty)||0:0)+1; const stock=customerStockCheck(name,nextQty);
       if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return; }
       if (existing) {
         existing.qty += 1;
@@ -772,6 +774,7 @@
       }
       saveCart();
       updateCartBar();
+      if (document.getElementById('cartModal')?.classList.contains('open')) renderCartModal();
     }
 
     function changeCartQty(index, delta) {
@@ -842,59 +845,57 @@
     }
 
     async function submitCustomerOrder() {
-      if (cart.length === 0) return alert('Your cart is empty.');
-      // Open a tab synchronously from the Place Order click so the browser does not block WhatsApp later.
-      const whatsappWindow = window.open('about:blank', '_blank');
-      try { const fresh=await fetch(`${FIREBASE_DB_URL}/public.json`); if(fresh.ok){const latest=await fresh.json();if(latest&&latest.stockAvailability)stockAvailability=latest.stockAvailability;} } catch(e) {}
-      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
+      if (!Array.isArray(cart) || cart.length === 0) {
+        openCartModal();
+        return alert('Your cart is empty. Please add an item before placing your order.');
+      }
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
+      if (!name || !phone) return alert('Please enter your name and mobile number.');
 
-      if (!name || !phone) {
-        if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();
-        return alert('Please enter your name and mobile number.');
-      }
-
-      const orderId = String(Math.floor(1000 + Math.random() * 9000));
-      const orderKey = `ORD_${orderId}_${Date.now()}`;
-      const totalAmount = cart.reduce((sum, i) => sum + i.total, 0);
-      const now = new Date();
-
-      const payload = {
-        orderId,
-        orderKey,
-        timestamp: now.toLocaleString(),
-        createdAt: now.toISOString(),
-        customerName: name,
-        phone,
-        address,
-        items: [...cart],
-        totalAmount,
-        status: 'Pending at Cafe POS...'
-      };
-
+      const placeButton = document.querySelector('#cartModal button[onclick="submitCustomerOrder()"]');
+      if (placeButton) { placeButton.disabled = true; placeButton.dataset.originalText = placeButton.innerText; placeButton.innerText = 'Sending order...'; }
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('Failed to send order');
+        // Refresh stock before accepting the order; never reduce or overwrite existing Firebase records.
+        try {
+          const fresh = await fetch(`${FIREBASE_DB_URL}/public.json`, {cache:'no-store'});
+          if (fresh.ok) { const latest = await fresh.json(); if (latest && latest.stockAvailability) stockAvailability = latest.stockAvailability; }
+        } catch (stockError) { console.warn('Could not refresh stock availability:', stockError); }
+        for (const item of cart) {
+          const stock = customerStockCheck(item.name, item.qty);
+          if (!stock.ok) throw new Error('The item "' + item.name + '" is no longer available in the requested quantity. Please update your cart.');
+        }
 
-        const orderLines = payload.items.map(i => `- ${i.name} x${i.qty} = Rs. ${Number(i.total)||0}`).join('\n');
+        const orderId = String(Math.floor(1000 + Math.random() * 9000));
+        const orderKey = `ORD_${orderId}_${Date.now()}`;
+        const totalAmount = cart.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0);
+        const now = new Date();
+        const payload = {
+          orderId, orderKey, timestamp: now.toLocaleString(), createdAt: now.toISOString(),
+          customerName: name, phone, address,
+          items: cart.map(item => ({...item, price:Number(item.price)||0, qty:Number(item.qty)||1, total:(Number(item.price)||0)*(Number(item.qty)||1)})),
+          totalAmount, status: 'Pending at Cafe POS...'
+        };
+        const res = await fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, {
+          method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Firebase could not save the order. Please try again.');
+
+        const orderLines = payload.items.map(item => `- ${item.name} x${item.qty} = Rs. ${Number(item.total)||0}`).join('\n');
         const waText = `New MR FOOD CAFE order\nOrder #${orderId}\nName: ${name}\nMobile: ${phone}\nAddress: ${address || 'Not provided'}\n\n${orderLines}\n\nTotal: Rs. ${totalAmount}`;
-        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
-        else window.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
-        cart = [];
-        saveCart();
-        updateCartBar();
-        closeCartModal();
+        const whatsappUrl = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
+
+        // Keep the saved order if WhatsApp is not installed; customer can still open WhatsApp manually.
+        cart = []; saveCart(); updateCartBar(); closeCartModal();
         document.getElementById('trackPhoneInput').value = phone;
-        alert(`Order #${orderId} placed! WhatsApp is opening with the order details. Tap Send in WhatsApp to share it.`);
-      } catch (e) {
-        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-        alert('Could not place order right now. Please check your connection and try again.');
+        alert(`Order #${orderId} has been saved. WhatsApp will open with the invoice details; tap Send in WhatsApp to share it with the cafe.`);
+        window.location.assign(whatsappUrl);
+      } catch (error) {
+        console.error('Customer order submission failed:', error);
+        alert(error && error.message ? error.message : 'Could not place order right now. Please check your connection and try again.');
+      } finally {
+        if (placeButton) { placeButton.disabled = false; placeButton.innerText = placeButton.dataset.originalText || 'Place Order Now'; delete placeButton.dataset.originalText; }
       }
     }
 
