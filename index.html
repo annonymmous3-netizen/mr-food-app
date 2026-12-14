@@ -1057,7 +1057,7 @@
         const ua = navigator.userAgent || '';
         const isAndroid = /android/i.test(ua);
         const isIOS = /iphone|ipad|ipod/i.test(ua);
-        const isGoogleApp = /; wv\)|GSA\//i.test(ua) || (/Android/i.test(ua) && /Version\//i.test(ua) && !/Chrome\//i.test(ua));
+        const isGoogleApp = /; wv\)|\bGSA\//i.test(ua) || (/Android/i.test(ua) && /Version\//i.test(ua) && !/Chrome\//i.test(ua));
         const isChrome = /Chrome\//i.test(ua) && !/Edg\//i.test(ua);
 
         if (isGoogleApp) {
