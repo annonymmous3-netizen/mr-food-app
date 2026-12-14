@@ -553,9 +553,15 @@
         <button onclick="closeCartModal()" style="background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
       </div>
       <div id="cartItemsContainer"></div>
-      <div style="margin-top:12px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;">
-        <span>Total Amount:</span>
-        <span>Rs. <span id="cartTotalDisplay">0</span></span>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:14px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;">
+          <span>Subtotal:</span>
+          <strong>Rs. <span id="cartSubtotalDisplay">0</span></strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:800;">
+          <span>Total Amount:</span>
+          <span>Rs. <span id="cartTotalDisplay">0</span></span>
+        </div>
       </div>
 
       <label for="custNameInput">Your Name:</label>
@@ -597,6 +603,8 @@
     let categoriesList = JSON.parse(localStorage.getItem('customerCategoriesCache')) || [...defaultCategories];
     let menuItems = JSON.parse(localStorage.getItem('customerMenuCache')) || defaultMenu;
     let dealsList = JSON.parse(localStorage.getItem('customerDealsCache')) || [];
+    let stockAvailability = JSON.parse(localStorage.getItem('customerStockAvailability') || '{}') || {};
+    let stockAvailabilityLoaded = Object.keys(stockAvailability).length > 0;
     let contactPhone = localStorage.getItem('customerContactCache') || '03000878384';
     let cart = JSON.parse(localStorage.getItem('customerCart')) || [];
     let selectedCategory = 'ALL';
@@ -731,7 +739,11 @@
               localStorage.setItem('customerMenuCache', JSON.stringify(menuItems));
             }
             if (Array.isArray(data.deals)) { dealsList = data.deals; localStorage.setItem('customerDealsCache', JSON.stringify(dealsList)); }
-            if (data.stockAvailability && typeof data.stockAvailability === 'object') { stockAvailability=data.stockAvailability; localStorage.setItem('customerStockAvailability',JSON.stringify(stockAvailability)); }
+            if (data.stockAvailability && typeof data.stockAvailability === 'object' && !Array.isArray(data.stockAvailability)) {
+              stockAvailability = data.stockAvailability;
+              stockAvailabilityLoaded = true;
+              localStorage.setItem('customerStockAvailability', JSON.stringify(stockAvailability));
+            }
             if (data.contactPhone) {
               contactPhone = data.contactPhone;
               localStorage.setItem('customerContactCache', contactPhone);
@@ -752,37 +764,26 @@
     }
 
     function customerStockCheck(name, qty=1) {
-      const item = (Array.isArray(menuItems) ? menuItems : []).find(x => String(x.name) === String(name));
-      if (!item) return { ok: true };
-      const explicitCategory = String(item.stockCategory || '').trim();
-      const stockMap = (stockAvailability && typeof stockAvailability === 'object') ? stockAvailability : {};
-      const category = explicitCategory || Object.keys(stockMap).find(c => String(c).trim().toLowerCase() === String(item.category || '').trim().toLowerCase()) || '';
-      // If this item has no configured stock category/value, do not block normal cart use.
-      if (!category || !Object.prototype.hasOwnProperty.call(stockMap, category) || stockMap[category] === null || stockMap[category] === '') return { ok: true, tracking: false };
-      const available = Number(stockMap[category]);
-      if (!Number.isFinite(available)) return { ok: true, tracking: false };
-      const needed = Math.max(0.01, Number(item.stockUse || 1)) * Math.max(1, Number(qty) || 1);
-      return { ok: available >= needed, category, available, needed, tracking: true };
+      const item=menuItems.find(x=>x.name===name);
+      if(!item || !stockAvailabilityLoaded)return {ok:true};
+      const explicitCategory=String(item.stockCategory||'').trim();
+      const category=explicitCategory || Object.keys(stockAvailability||{}).find(c=>String(c).trim().toLowerCase()===String(item.category||'').trim().toLowerCase()) || '';
+      if(!category)return {ok:true};
+      const available=Number(stockAvailability[category] ?? 0);
+      const needed=Math.max(0.01,Number(item.stockUse||1))*Math.max(1,Number(qty)||1);
+      return {ok:available>=needed,category,available,needed};
     }
     function addToCart(name, price) {
-      price = Number(price) || 0;
-      if (!Array.isArray(cart)) cart = [];
-      const existing = cart.find(i => i.name === name);
-      const nextQty = (existing ? Number(existing.qty) || 0 : 0) + 1;
-      const stock = customerStockCheck(name, nextQty);
-      if (!stock.ok) {
-        alert(`Sorry, ${name} is currently unavailable in the requested quantity.`);
-        return;
-      }
+      const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
+      if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return; }
       if (existing) {
-        existing.qty = nextQty;
-        existing.total = existing.qty * (Number(existing.price) || price);
+        existing.qty += 1;
+        existing.total = existing.qty * existing.price;
       } else {
         cart.push({ name, price, qty: 1, total: price });
       }
       saveCart();
       updateCartBar();
-      if (document.getElementById('cartModal')?.classList.contains('open')) renderCartModal();
     }
 
     function changeCartQty(index, delta) {
@@ -829,6 +830,7 @@
     function renderCartModal() {
       const container = document.getElementById('cartItemsContainer');
       const totalAmt = cart.reduce((sum, i) => sum + i.total, 0);
+      document.getElementById('cartSubtotalDisplay').innerText = totalAmt;
       document.getElementById('cartTotalDisplay').innerText = totalAmt;
 
       if (cart.length === 0) {
@@ -853,65 +855,69 @@
     }
 
     async function submitCustomerOrder() {
-      if (!Array.isArray(cart) || cart.length === 0) {
-        openCartModal();
-        return alert('Your cart is empty. Please add an item before placing your order.');
-      }
+      if (cart.length === 0) return alert('Your cart is empty.');
+      // Open a tab synchronously from the Place Order click so the browser does not block WhatsApp later.
+      const whatsappWindow = window.open('about:blank', '_blank');
+      try {
+        const fresh = await fetch(`${FIREBASE_DB_URL}/public.json`);
+        if (fresh.ok) {
+          const latest = await fresh.json();
+          if (latest && latest.stockAvailability && typeof latest.stockAvailability === 'object' && !Array.isArray(latest.stockAvailability)) {
+            stockAvailability = latest.stockAvailability;
+            stockAvailabilityLoaded = true;
+            localStorage.setItem('customerStockAvailability', JSON.stringify(stockAvailability));
+          }
+        }
+      } catch(e) {}
+      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
-      if (!name || !phone) return alert('Please enter your name and mobile number.');
 
-      // Open the WhatsApp tab directly from the customer's tap so popup blockers do not stop it.
-      const whatsappWindow = window.open('about:blank', '_blank');
-      const placeButton = document.querySelector('#cartModal button[onclick="submitCustomerOrder()"]');
-      if (placeButton) { placeButton.disabled = true; placeButton.dataset.originalText = placeButton.innerText; placeButton.innerText = 'Sending order...'; }
+      if (!name || !phone) {
+        if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();
+        return alert('Please enter your name and mobile number.');
+      }
+
+      const orderId = String(Math.floor(1000 + Math.random() * 9000));
+      const orderKey = `ORD_${orderId}_${Date.now()}`;
+      const totalAmount = cart.reduce((sum, i) => sum + i.total, 0);
+      const now = new Date();
+
+      const payload = {
+        orderId,
+        orderKey,
+        timestamp: now.toLocaleString(),
+        createdAt: now.toISOString(),
+        customerName: name,
+        phone,
+        address,
+        items: [...cart],
+        totalAmount,
+        status: 'Pending at Cafe POS...'
+      };
+
       try {
-        try {
-          const fresh = await fetch(`${FIREBASE_DB_URL}/public.json`, { cache: 'no-store' });
-          if (fresh.ok) {
-            const latest = await fresh.json();
-            if (latest && latest.stockAvailability && typeof latest.stockAvailability === 'object') stockAvailability = latest.stockAvailability;
-          }
-        } catch (stockError) { console.warn('Stock refresh unavailable; using last synchronized stock data.', stockError); }
-
-        for (const item of cart) {
-          const stock = customerStockCheck(item.name, item.qty);
-          if (!stock.ok) throw new Error(`The item "${item.name}" is no longer available in the requested quantity. Please update your cart.`);
-        }
-
-        const orderId = String(Math.floor(1000 + Math.random() * 9000));
-        const orderKey = `ORD_${orderId}_${Date.now()}`;
-        const orderItems = cart.map(item => ({ ...item, price: Number(item.price) || 0, qty: Math.max(1, Number(item.qty) || 1), total: (Number(item.price) || 0) * Math.max(1, Number(item.qty) || 1) }));
-        const totalAmount = orderItems.reduce((sum, item) => sum + item.total, 0);
-        const now = new Date();
-        const payload = {
-          orderId, orderKey, timestamp: now.toLocaleString(), createdAt: now.toISOString(),
-          customerName: name, phone, address, items: orderItems, totalAmount,
-          status: 'Pending at Cafe POS...'
-        };
-
-        // Keep the original live POS integration: online orders are written to /orders/<orderKey>.
         const res = await fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error('Firebase could not save the order. Please check your connection and try again.');
+        if (!res.ok) throw new Error('Failed to send order');
 
-        const orderLines = orderItems.map(item => `- ${item.name} x${item.qty} = Rs. ${item.total}`).join('\n');
+        const orderLines = payload.items.map(i => `- ${i.name} x${i.qty} = Rs. ${Number(i.total)||0}`).join('\n');
         const waText = `New MR FOOD CAFE order\nOrder #${orderId}\nName: ${name}\nMobile: ${phone}\nAddress: ${address || 'Not provided'}\n\n${orderLines}\n\nTotal: Rs. ${totalAmount}`;
-        const whatsappUrl = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
-
-        cart = []; saveCart(); updateCartBar(); closeCartModal();
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
+        else window.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
+        cart = [];
+        saveCart();
+        updateCartBar();
+        closeCartModal();
         document.getElementById('trackPhoneInput').value = phone;
-        alert(`Order #${orderId} has been saved and sent to Cafe POS. WhatsApp will open with the order details; tap Send to share the invoice with 03000878384.`);
-        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = whatsappUrl;
-        else window.location.href = whatsappUrl;
-      } catch (error) {
+        alert(`Order #${orderId} placed! WhatsApp is opening with the order details. Tap Send in WhatsApp to share it.`);
+      } catch (e) {
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-        console.error('Customer order submission failed:', error);
-        alert(error && error.message ? error.message : 'Could not place order right now. Please try again.');
-      } finally {
-        if (placeButton) { placeButton.disabled = false; placeButton.innerText = placeButton.dataset.originalText || 'Place Order Now'; delete placeButton.dataset.originalText; }
+        alert('Could not place order right now. Please check your connection and try again.');
       }
     }
 
