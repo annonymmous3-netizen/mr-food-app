@@ -1097,10 +1097,13 @@ function carousel(el){
  function end(e){if(!drag)return;drag=false;let dx=e.clientX-start;if(e.type!=='pointercancel'&&Math.abs(dx)>35)go(dx<0?1:-1);else schedule()}
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',()=>{if(drag){drag=false;schedule()}});document.addEventListener('visibilitychange',schedule);return set;
 }
-let list=[],stream,refreshing=false,again=false;
+let list=[],dealBanners=[],stream,refreshing=false,again=false;
 async function refresh(){if(refreshing){again=true;return}refreshing=true;try{let r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Database read failed');list=sorted(await r.json());render()}catch(e){if(window.ifError)window.ifError(e.message)}finally{refreshing=false;if(again){again=false;refresh()}}}
 function subscribe(){try{stream=new EventSource(url);stream.addEventListener('put',refresh);stream.addEventListener('patch',refresh);stream.addEventListener('cancel',()=>stream.close());}catch(e){}refresh();setInterval(()=>{if(!stream||stream.readyState!==1)refresh()},15000)}
-const show=carousel(byId('customerInterface'));function render(){show(list.filter(v=>v.active===true))}subscribe();
+let dealStream,dealRequest=0;
+async function refreshDeals(){const seq=++dealRequest;try{const r=await fetch(FIREBASE_DB_URL+'/public/deals.json',{cache:'no-store'});if(!r.ok)return;const raw=await r.json();if(seq!==dealRequest)return;const arr=Array.isArray(raw)?raw:Object.values(raw||{});const today=new Date().toISOString().slice(0,10);dealBanners=arr.filter(d=>d&&(!d.validUntil||d.validUntil>=today)&&typeof d.image==='string'&&/^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(d.image)).map((d,i)=>({key:'deal-'+(d.id??i),image:d.image,title:d.title||'Deal',alt:d.title||'Deal'}));render()}catch(e){}}
+function subscribeDeals(){try{dealStream=new EventSource(FIREBASE_DB_URL+'/public/deals.json');dealStream.addEventListener('put',refreshDeals);dealStream.addEventListener('patch',refreshDeals);dealStream.addEventListener('cancel',()=>dealStream.close());}catch(e){}refreshDeals();setInterval(()=>{if(!dealStream||dealStream.readyState!==1)refreshDeals()},15000)}
+const show=carousel(byId('customerInterface'));function render(){show([...list.filter(v=>v.active===true),...dealBanners])}subscribe();subscribeDeals();
 })();</script>
 </body>
 </html>
