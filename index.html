@@ -438,6 +438,11 @@
     }
     @media (min-width:601px) and (max-width:900px) { .card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
+<style>
+.if-carousel{position:relative;overflow:hidden;border-radius:12px;margin:10px 0;background:#410b0b;touch-action:pan-y;user-select:none}.if-carousel[hidden],.if-carousel [hidden]{display:none!important}.if-track{display:flex;transition:transform .42s ease;will-change:transform}.if-slide{flex:0 0 100%;min-width:0;aspect-ratio:3/1;position:relative}.if-slide img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.if-controls{display:flex;align-items:center;justify-content:center;gap:9px;padding:6px;background:#410b0b}.if-controls button{border:1px solid #e4bd67;background:transparent;color:#ffe5a2;border-radius:20px;cursor:pointer;padding:3px 10px}.if-controls .if-dot{width:10px;height:10px;padding:0;background:transparent}.if-controls .if-dot[aria-current=true]{background:#e4bd67}.if-manager{max-width:900px}.if-manager label{display:block;margin:8px 0}.if-manager input:not([type=checkbox]){width:100%;box-sizing:border-box}.if-manager button{cursor:pointer}.if-manager .if-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #aaa;padding:10px 0}.if-manager .if-row img{width:110px;aspect-ratio:3/1;object-fit:contain;background:#410b0b}.if-manager .if-row button{padding:6px 10px}.if-manager .if-status{white-space:pre-wrap}.if-manager .if-preview{max-width:650px}.if-manager textarea{width:100%}
+@media(max-width:600px){.if-slide{aspect-ratio:2.5/1}}@media(prefers-reduced-motion:reduce){.if-track{transition:none}}
+@media print{.if-carousel,.if-manager{display:none!important}}
+</style>
 </head>
 <body>
   <!-- PWA install option: visible at the top whenever the site is not already installed -->
@@ -479,6 +484,7 @@
   <main class="page-container">
     <!-- Menu Section -->
     <section id="menuSection" class="section-view active">
+      <div id="customerInterface" class="if-carousel" hidden></div>
       <div class="section-heading">
         <span>Our Menu</span>
       </div>
@@ -553,15 +559,9 @@
         <button onclick="closeCartModal()" style="background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
       </div>
       <div id="cartItemsContainer"></div>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:14px;">
-        <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;">
-          <span>Subtotal:</span>
-          <strong>Rs. <span id="cartSubtotalDisplay">0</span></strong>
-        </div>
-        <div style="display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:800;">
-          <span>Total Amount:</span>
-          <span>Rs. <span id="cartTotalDisplay">0</span></span>
-        </div>
+      <div style="margin-top:12px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;">
+        <span>Total Amount:</span>
+        <span>Rs. <span id="cartTotalDisplay">0</span></span>
       </div>
 
       <label for="custNameInput">Your Name:</label>
@@ -603,8 +603,6 @@
     let categoriesList = JSON.parse(localStorage.getItem('customerCategoriesCache')) || [...defaultCategories];
     let menuItems = JSON.parse(localStorage.getItem('customerMenuCache')) || defaultMenu;
     let dealsList = JSON.parse(localStorage.getItem('customerDealsCache')) || [];
-    let stockAvailability = JSON.parse(localStorage.getItem('customerStockAvailability') || '{}') || {};
-    let stockAvailabilityLoaded = Object.keys(stockAvailability).length > 0;
     let contactPhone = localStorage.getItem('customerContactCache') || '03000878384';
     let cart = JSON.parse(localStorage.getItem('customerCart')) || [];
     let selectedCategory = 'ALL';
@@ -739,11 +737,7 @@
               localStorage.setItem('customerMenuCache', JSON.stringify(menuItems));
             }
             if (Array.isArray(data.deals)) { dealsList = data.deals; localStorage.setItem('customerDealsCache', JSON.stringify(dealsList)); }
-            if (data.stockAvailability && typeof data.stockAvailability === 'object' && !Array.isArray(data.stockAvailability)) {
-              stockAvailability = data.stockAvailability;
-              stockAvailabilityLoaded = true;
-              localStorage.setItem('customerStockAvailability', JSON.stringify(stockAvailability));
-            }
+            if (data.stockAvailability && typeof data.stockAvailability === 'object') { stockAvailability=data.stockAvailability; localStorage.setItem('customerStockAvailability',JSON.stringify(stockAvailability)); }
             if (data.contactPhone) {
               contactPhone = data.contactPhone;
               localStorage.setItem('customerContactCache', contactPhone);
@@ -764,26 +758,37 @@
     }
 
     function customerStockCheck(name, qty=1) {
-      const item=menuItems.find(x=>x.name===name);
-      if(!item || !stockAvailabilityLoaded)return {ok:true};
-      const explicitCategory=String(item.stockCategory||'').trim();
-      const category=explicitCategory || Object.keys(stockAvailability||{}).find(c=>String(c).trim().toLowerCase()===String(item.category||'').trim().toLowerCase()) || '';
-      if(!category)return {ok:true};
-      const available=Number(stockAvailability[category] ?? 0);
-      const needed=Math.max(0.01,Number(item.stockUse||1))*Math.max(1,Number(qty)||1);
-      return {ok:available>=needed,category,available,needed};
+      const item = (Array.isArray(menuItems) ? menuItems : []).find(x => String(x.name) === String(name));
+      if (!item) return { ok: true };
+      const explicitCategory = String(item.stockCategory || '').trim();
+      const stockMap = (stockAvailability && typeof stockAvailability === 'object') ? stockAvailability : {};
+      const category = explicitCategory || Object.keys(stockMap).find(c => String(c).trim().toLowerCase() === String(item.category || '').trim().toLowerCase()) || '';
+      // If this item has no configured stock category/value, do not block normal cart use.
+      if (!category || !Object.prototype.hasOwnProperty.call(stockMap, category) || stockMap[category] === null || stockMap[category] === '') return { ok: true, tracking: false };
+      const available = Number(stockMap[category]);
+      if (!Number.isFinite(available)) return { ok: true, tracking: false };
+      const needed = Math.max(0.01, Number(item.stockUse || 1)) * Math.max(1, Number(qty) || 1);
+      return { ok: available >= needed, category, available, needed, tracking: true };
     }
     function addToCart(name, price) {
-      const existing = cart.find(i => i.name === name); const nextQty=(existing?existing.qty:0)+1; const stock=customerStockCheck(name,nextQty);
-      if(!stock.ok){alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return; }
+      price = Number(price) || 0;
+      if (!Array.isArray(cart)) cart = [];
+      const existing = cart.find(i => i.name === name);
+      const nextQty = (existing ? Number(existing.qty) || 0 : 0) + 1;
+      const stock = customerStockCheck(name, nextQty);
+      if (!stock.ok) {
+        alert(`Sorry, ${name} is currently unavailable in the requested quantity.`);
+        return;
+      }
       if (existing) {
-        existing.qty += 1;
-        existing.total = existing.qty * existing.price;
+        existing.qty = nextQty;
+        existing.total = existing.qty * (Number(existing.price) || price);
       } else {
         cart.push({ name, price, qty: 1, total: price });
       }
       saveCart();
       updateCartBar();
+      if (document.getElementById('cartModal')?.classList.contains('open')) renderCartModal();
     }
 
     function changeCartQty(index, delta) {
@@ -830,7 +835,6 @@
     function renderCartModal() {
       const container = document.getElementById('cartItemsContainer');
       const totalAmt = cart.reduce((sum, i) => sum + i.total, 0);
-      document.getElementById('cartSubtotalDisplay').innerText = totalAmt;
       document.getElementById('cartTotalDisplay').innerText = totalAmt;
 
       if (cart.length === 0) {
@@ -855,69 +859,65 @@
     }
 
     async function submitCustomerOrder() {
-      if (cart.length === 0) return alert('Your cart is empty.');
-      // Open a tab synchronously from the Place Order click so the browser does not block WhatsApp later.
-      const whatsappWindow = window.open('about:blank', '_blank');
-      try {
-        const fresh = await fetch(`${FIREBASE_DB_URL}/public.json`);
-        if (fresh.ok) {
-          const latest = await fresh.json();
-          if (latest && latest.stockAvailability && typeof latest.stockAvailability === 'object' && !Array.isArray(latest.stockAvailability)) {
-            stockAvailability = latest.stockAvailability;
-            stockAvailabilityLoaded = true;
-            localStorage.setItem('customerStockAvailability', JSON.stringify(stockAvailability));
-          }
-        }
-      } catch(e) {}
-      for(const item of cart){const stock=customerStockCheck(item.name,item.qty);if(!stock.ok){if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();alert('The item you are trying to add to your cart is not available at the moment. Please try later.');return;}}
+      if (!Array.isArray(cart) || cart.length === 0) {
+        openCartModal();
+        return alert('Your cart is empty. Please add an item before placing your order.');
+      }
       const name = document.getElementById('custNameInput').value.trim();
       const phone = document.getElementById('custPhoneInput').value.trim();
       const address = document.getElementById('custAddressInput').value.trim();
+      if (!name || !phone) return alert('Please enter your name and mobile number.');
 
-      if (!name || !phone) {
-        if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();
-        return alert('Please enter your name and mobile number.');
-      }
-
-      const orderId = String(Math.floor(1000 + Math.random() * 9000));
-      const orderKey = `ORD_${orderId}_${Date.now()}`;
-      const totalAmount = cart.reduce((sum, i) => sum + i.total, 0);
-      const now = new Date();
-
-      const payload = {
-        orderId,
-        orderKey,
-        timestamp: now.toLocaleString(),
-        createdAt: now.toISOString(),
-        customerName: name,
-        phone,
-        address,
-        items: [...cart],
-        totalAmount,
-        status: 'Pending at Cafe POS...'
-      };
-
+      // Open the WhatsApp tab directly from the customer's tap so popup blockers do not stop it.
+      const whatsappWindow = window.open('about:blank', '_blank');
+      const placeButton = document.querySelector('#cartModal button[onclick="submitCustomerOrder()"]');
+      if (placeButton) { placeButton.disabled = true; placeButton.dataset.originalText = placeButton.innerText; placeButton.innerText = 'Sending order...'; }
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('Failed to send order');
+        try {
+          const fresh = await fetch(`${FIREBASE_DB_URL}/public.json`, { cache: 'no-store' });
+          if (fresh.ok) {
+            const latest = await fresh.json();
+            if (latest && latest.stockAvailability && typeof latest.stockAvailability === 'object') stockAvailability = latest.stockAvailability;
+          }
+        } catch (stockError) { console.warn('Stock refresh unavailable; using last synchronized stock data.', stockError); }
 
-        const orderLines = payload.items.map(i => `- ${i.name} x${i.qty} = Rs. ${Number(i.total)||0}`).join('\n');
+        for (const item of cart) {
+          const stock = customerStockCheck(item.name, item.qty);
+          if (!stock.ok) throw new Error(`The item "${item.name}" is no longer available in the requested quantity. Please update your cart.`);
+        }
+
+        const orderId = String(Math.floor(1000 + Math.random() * 9000));
+        const orderKey = `ORD_${orderId}_${Date.now()}`;
+        const orderItems = cart.map(item => ({ ...item, price: Number(item.price) || 0, qty: Math.max(1, Number(item.qty) || 1), total: (Number(item.price) || 0) * Math.max(1, Number(item.qty) || 1) }));
+        const totalAmount = orderItems.reduce((sum, item) => sum + item.total, 0);
+        const now = new Date();
+        const payload = {
+          orderId, orderKey, timestamp: now.toLocaleString(), createdAt: now.toISOString(),
+          customerName: name, phone, address, items: orderItems, totalAmount,
+          status: 'Pending at Cafe POS...'
+        };
+
+        // Keep the original live POS integration: online orders are written to /orders/<orderKey>.
+        const res = await fetch(`${FIREBASE_DB_URL}/orders/${orderKey}.json`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Firebase could not save the order. Please check your connection and try again.');
+
+        const orderLines = orderItems.map(item => `- ${item.name} x${item.qty} = Rs. ${item.total}`).join('\n');
         const waText = `New MR FOOD CAFE order\nOrder #${orderId}\nName: ${name}\nMobile: ${phone}\nAddress: ${address || 'Not provided'}\n\n${orderLines}\n\nTotal: Rs. ${totalAmount}`;
-        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
-        else window.location.href = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
-        cart = [];
-        saveCart();
-        updateCartBar();
-        closeCartModal();
+        const whatsappUrl = `https://wa.me/923000878384?text=${encodeURIComponent(waText)}`;
+
+        cart = []; saveCart(); updateCartBar(); closeCartModal();
         document.getElementById('trackPhoneInput').value = phone;
-        alert(`Order #${orderId} placed! WhatsApp is opening with the order details. Tap Send in WhatsApp to share it.`);
-      } catch (e) {
+        alert(`Order #${orderId} has been saved and sent to Cafe POS. WhatsApp will open with the order details; tap Send to share the invoice with 03000878384.`);
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = whatsappUrl;
+        else window.location.href = whatsappUrl;
+      } catch (error) {
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-        alert('Could not place order right now. Please check your connection and try again.');
+        console.error('Customer order submission failed:', error);
+        alert(error && error.message ? error.message : 'Could not place order right now. Please try again.');
+      } finally {
+        if (placeButton) { placeButton.disabled = false; placeButton.innerText = placeButton.dataset.originalText || 'Place Order Now'; delete placeButton.dataset.originalText; }
       }
     }
 
@@ -1057,7 +1057,7 @@
         const ua = navigator.userAgent || '';
         const isAndroid = /android/i.test(ua);
         const isIOS = /iphone|ipad|ipod/i.test(ua);
-        const isGoogleApp = /; wv\)|\bGSA\//i.test(ua) || (/Android/i.test(ua) && /Version\//i.test(ua) && !/Chrome\//i.test(ua));
+        const isGoogleApp = /; wv\)|GSA\//i.test(ua) || (/Android/i.test(ua) && /Version\//i.test(ua) && !/Chrome\//i.test(ua));
         const isChrome = /Chrome\//i.test(ua) && !/Edg\//i.test(ua);
 
         if (isGoogleApp) {
@@ -1078,5 +1078,29 @@
       if (!isInstalled()) showInstallOption('Install our app for quick ordering');
     })();
   </script>
+<script>
+(function(){
+const url=FIREBASE_DB_URL+'/interfaceBanners.json';
+const byId=id=>document.getElementById(id);
+const sorted=data=>Object.entries(data||{}).filter(([k,v])=>v&&typeof v.image==='string'&&/^data:image\/(jpeg|webp);base64,/i.test(v.image)).map(([key,v])=>({...v,key})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||a.key.localeCompare(b.key));
+function carousel(el){
+ let items=[],index=0,timer=null,hover=false,drag=false,start=0,track,controls;
+ function stop(){clearTimeout(timer)}
+ function schedule(){stop();if(items.length>1&&!hover&&!drag&&!document.hidden)timer=setTimeout(()=>go(1),5000)}
+ function paint(){if(!track)return;track.style.transform='translateX('+(-(index+(items.length>1?1:0))*100)+'%)';controls.querySelectorAll('.if-dot').forEach((d,i)=>d.setAttribute('aria-current',String(i===index)));schedule()}
+ function go(n){if(items.length<2)return;let next=index+n;if(next<0||next>=items.length){stop();track.style.transform='translateX('+(-(next+1)*100)+'%)';index=(next+items.length)%items.length;let t=track;setTimeout(()=>{if(t!==track)return;t.style.transition='none';t.style.transform='translateX('+(-(index+1)*100)+'%)';t.offsetWidth;t.style.transition='';paint()},450)}else{index=next;paint()}}
+ function btn(label,fn,cls){let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(cls)b.className=cls;return b}
+ function set(list){let signature=JSON.stringify(list);if(el.dataset.signature===signature)return;el.dataset.signature=signature;let old=items[index]?.key;items=list;index=Math.max(0,items.findIndex(x=>x.key===old));stop();el.replaceChildren();el.hidden=!items.length;if(!items.length)return;
+ track=document.createElement('div');track.className='if-track';items.forEach(v=>{let slide=document.createElement('div');slide.className='if-slide';let img=document.createElement('img');img.src=v.image;img.alt=v.alt||v.title||'MR FOOD CAFE NAVEED offer';img.draggable=false;slide.append(img);track.append(slide)});if(items.length>1){let first=track.firstElementChild.cloneNode(true),last=track.lastElementChild.cloneNode(true);track.prepend(last);track.append(first);track.style.transition='none';track.style.transform='translateX(-100%)';track.offsetWidth;track.style.transition='';}el.append(track);controls=document.createElement('div');controls.className='if-controls';if(items.length>1){controls.append(btn('‹',()=>go(-1)));items.forEach((v,i)=>{let b=btn('',()=>{index=i;paint()},'if-dot');b.setAttribute('aria-label','Slide '+(i+1));controls.append(b)});controls.append(btn('›',()=>go(1)));el.append(controls)}paint()}
+ el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;stop()}});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=false;schedule()}});
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||items.length<2)return;drag=true;start=e.clientX;stop();try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ function end(e){if(!drag)return;drag=false;let dx=e.clientX-start;if(e.type!=='pointercancel'&&Math.abs(dx)>35)go(dx<0?1:-1);else schedule()}
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',()=>{if(drag){drag=false;schedule()}});document.addEventListener('visibilitychange',schedule);return set;
+}
+let list=[],stream,refreshing=false,again=false;
+async function refresh(){if(refreshing){again=true;return}refreshing=true;try{let r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Database read failed');list=sorted(await r.json());render()}catch(e){if(window.ifError)window.ifError(e.message)}finally{refreshing=false;if(again){again=false;refresh()}}}
+function subscribe(){try{stream=new EventSource(url);stream.addEventListener('put',refresh);stream.addEventListener('patch',refresh);stream.addEventListener('cancel',()=>stream.close());}catch(e){}refresh();setInterval(()=>{if(!stream||stream.readyState!==1)refresh()},15000)}
+const show=carousel(byId('customerInterface'));function render(){show(list.filter(v=>v.active===true))}subscribe();
+})();</script>
 </body>
 </html>
