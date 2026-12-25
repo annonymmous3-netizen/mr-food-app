@@ -446,7 +446,12 @@
 <style>
 .if-slide img{object-fit:cover!important;width:100%;height:100%}.if-controls{display:none!important}.if-manager .if-row img{object-fit:cover!important}
 </style>
-</head>
+<style>
+.if-slide img{object-fit:var(--banner-fit,cover)!important;object-position:center;width:100%;height:100%}
+.if-slide.banner-tile{background-repeat:repeat;background-position:center}.if-slide.banner-tile img{visibility:hidden}
+.if-controls{display:none!important}
+.if-manager .if-row{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.if-manager .if-row img{width:clamp(70px,20%,150px);flex-shrink:0;object-fit:cover!important}.if-manager .if-row span{flex:1;min-width:65px}.if-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.if-manager select{width:100%;padding:8px}.if-manager .if-row button{padding:6px}
+</style></head>
 <body>
   <!-- PWA install option: visible at the top whenever the site is not already installed -->
   <div id="pwaInstallBar" role="region" aria-label="Install MR FOOD CAFE app" style="display:none;position:sticky;top:0;z-index:10000;background:#fff8e1;border-bottom:1px solid #e0c36a;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12);">
@@ -1085,7 +1090,8 @@
 (function(){
 const url=FIREBASE_DB_URL+'/interfaceBanners.json';
 const byId=id=>document.getElementById(id);
-const sorted=data=>Object.entries(data||{}).filter(([k,v])=>v&&typeof v.image==='string'&&/^data:image\/(jpeg|webp);base64,/i.test(v.image)).map(([key,v])=>({...v,key})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||a.key.localeCompare(b.key));
+const sorted=data=>Object.entries(data||{}).filter(([k,v])=>v&&(v.deleted===true||(typeof v.image==='string'&&/^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(v.image)))).map(([key,v])=>({...v,key})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||a.key.localeCompare(b.key));
+function applyBannerMode(slide,img,mode){const modes={fit:'contain',fill:'cover',stretch:'fill',center:'none',tile:'none'};mode=Object.prototype.hasOwnProperty.call(modes,mode)?mode:'fill';slide.style.setProperty('--banner-fit',modes[mode]);if(mode==='tile'){slide.classList.add('banner-tile');slide.style.backgroundImage='url('+JSON.stringify(img.src||'')+')';}}
 function carousel(el){
  let items=[],index=0,timer=null,hover=false,drag=false,start=0,track,controls;
  function stop(){clearTimeout(timer)}
@@ -1094,7 +1100,7 @@ function carousel(el){
  function go(n){if(items.length<2)return;let next=index+n;if(next<0||next>=items.length){stop();track.style.transform='translateX('+(-(next+1)*100)+'%)';index=(next+items.length)%items.length;let t=track;setTimeout(()=>{if(t!==track)return;t.style.transition='none';t.style.transform='translateX('+(-(index+1)*100)+'%)';t.offsetWidth;t.style.transition='';paint()},450)}else{index=next;paint()}}
  function btn(label,fn,cls){let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;if(cls)b.className=cls;return b}
  function set(list){let signature=JSON.stringify(list);if(el.dataset.signature===signature)return;el.dataset.signature=signature;let old=items[index]?.key;items=list;index=Math.max(0,items.findIndex(x=>x.key===old));stop();el.replaceChildren();el.hidden=!items.length;if(!items.length)return;
- track=document.createElement('div');track.className='if-track';items.forEach(v=>{let slide=document.createElement('div');slide.className='if-slide';let img=document.createElement('img');img.src=v.image;img.alt=v.alt||v.title||'MR FOOD CAFE NAVEED offer';img.draggable=false;slide.append(img);track.append(slide)});if(items.length>1){let first=track.firstElementChild.cloneNode(true),last=track.lastElementChild.cloneNode(true);track.prepend(last);track.append(first);track.style.transition='none';track.style.transform='translateX(-100%)';track.offsetWidth;track.style.transition='';}el.append(track);controls=document.createElement('div');controls.className='if-controls';if(items.length>1){controls.append(btn('‹',()=>go(-1)));items.forEach((v,i)=>{let b=btn('',()=>{index=i;paint()},'if-dot');b.setAttribute('aria-label','Slide '+(i+1));controls.append(b)});controls.append(btn('›',()=>go(1)));el.append(controls)}paint()}
+ track=document.createElement('div');track.className='if-track';items.forEach(v=>{let slide=document.createElement('div');slide.className='if-slide';let img=document.createElement('img');img.src=v.image;applyBannerMode(slide,img,v.mode);img.alt=v.alt||v.title||'MR FOOD CAFE NAVEED offer';img.draggable=false;slide.append(img);track.append(slide)});if(items.length>1){let first=track.firstElementChild.cloneNode(true),last=track.lastElementChild.cloneNode(true);track.prepend(last);track.append(first);track.style.transition='none';track.style.transform='translateX(-100%)';track.offsetWidth;track.style.transition='';}el.append(track);controls=document.createElement('div');controls.className='if-controls';if(items.length>1){controls.append(btn('‹',()=>go(-1)));items.forEach((v,i)=>{let b=btn('',()=>{index=i;paint()},'if-dot');b.setAttribute('aria-label','Slide '+(i+1));controls.append(b)});controls.append(btn('›',()=>go(1)));el.append(controls)}paint()}
  el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;stop()}});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=false;schedule()}});
  el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||items.length<2)return;drag=true;start=e.clientX;stop();try{el.setPointerCapture(e.pointerId)}catch(_){}});
  function end(e){if(!drag)return;drag=false;let dx=e.clientX-start;if(e.type!=='pointercancel'&&Math.abs(dx)>35)go(dx<0?1:-1);else schedule()}
@@ -1106,7 +1112,8 @@ function subscribe(){try{stream=new EventSource(url);stream.addEventListener('pu
 let dealStream,dealRequest=0;
 async function refreshDeals(){const seq=++dealRequest;try{const r=await fetch(FIREBASE_DB_URL+'/public/deals.json',{cache:'no-store'});if(!r.ok)return;const raw=await r.json();if(seq!==dealRequest)return;const arr=Array.isArray(raw)?raw:Object.values(raw||{});const today=new Date().toISOString().slice(0,10);dealBanners=arr.filter(d=>d&&(!d.validUntil||d.validUntil>=today)&&typeof d.image==='string'&&/^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(d.image)).map((d,i)=>({key:'deal-'+(d.id??i),image:d.image,title:d.title||'Deal',alt:d.title||'Deal'}));render()}catch(e){}}
 function subscribeDeals(){try{dealStream=new EventSource(FIREBASE_DB_URL+'/public/deals.json');dealStream.addEventListener('put',refreshDeals);dealStream.addEventListener('patch',refreshDeals);dealStream.addEventListener('cancel',()=>dealStream.close());}catch(e){}refreshDeals();setInterval(()=>{if(!dealStream||dealStream.readyState!==1)refreshDeals()},15000)}
-const show=carousel(byId('customerInterface'));function render(){show([...list.filter(v=>v.active===true),...dealBanners])}subscribe();subscribeDeals();
+function combined(){const map=new Map(dealBanners.map(v=>[v.key,{...v,active:true,order:100000}]));list.forEach(v=>map.set(v.key,{...map.get(v.key),...v}));return [...map.values()].filter(v=>!v.deleted).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||a.key.localeCompare(b.key))}
+const show=carousel(byId('customerInterface'));function render(){show(combined().filter(v=>v.active===true))}subscribe();subscribeDeals();
 })();</script>
 </body>
 </html>
